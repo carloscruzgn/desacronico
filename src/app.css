@@ -136,11 +136,12 @@
   font-size: calc(17 * var(--u));
 }
 /* Las ventanas de papel (preguntas, menú y final de la partida, lista), con el ancho a la misma escala que su letra. */
-:root.pantalla .caja { width: min(100%, calc(400 * var(--u))); }
-:root.pantalla .premio { width: min(100%, calc(420 * var(--u))); }
-:root.pantalla .final-partida { width: min(100%, calc(460 * var(--u))); }
-:root.pantalla .hoja { width: min(100%, calc(600 * var(--u))); }
-:root.pantalla .cinta { max-width: min(100%, calc(460 * var(--u))); }
+/* Solo las ventanas (por su papel de diálogo): otras piezas comparten nombre, como las cartas del mazo (.hoja). */
+:root.pantalla .caja[role='alertdialog'] { width: min(100%, calc(400 * var(--u))); }
+:root.pantalla .premio[role='dialog'] { width: min(100%, calc(420 * var(--u))); }
+:root.pantalla .final-partida[role='dialog'] { width: min(100%, calc(460 * var(--u))); }
+:root.pantalla .hoja[role='dialog'] { width: min(100%, calc(600 * var(--u))); }
+:root.pantalla .mesa .leyenda .cinta { max-width: min(100%, calc(460 * var(--u))); }
 
 * {
   box-sizing: border-box;

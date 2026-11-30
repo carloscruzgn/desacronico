@@ -1192,6 +1192,8 @@
     cursor: pointer;
   }
   .aula-ajustes { margin-top: calc(26 * var(--u, 1px)); }
+  /* Las cartas del mazo, a la escala de la pantalla (fuera de ella tienen un tope fijo). */
+  .aula .aula-ajustes :global(.monton) { --ancho: calc(96 * var(--u, 1px)); }
   .aula-ajustes summary {
     min-height: 44px;
     display: flex;
