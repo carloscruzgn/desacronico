@@ -40,7 +40,14 @@ interface Guardado {
   estado: EstadoClasico | null
   /** Asiento que abrió la última partida: en la siguiente empieza el de detrás. Sin él, se echa a suertes. */
   empezo?: number
+  /** Identificador del dispositivo que abrió la sala como pantalla grande del aula: no se sienta, sigue la
+      partida y hace de anfitrión mientras está conectado. */
+  pantalla?: string
 }
+
+const ID_VALIDO = /^[\w-]{8,64}$/
+/** Lo más largo que puede ocupar un mensaje de un jugador: la configuración, que es lo mayor, no llega a 300. */
+const MENSAJE_MAX = 4096
 
 interface Etiqueta {
   id: string
@@ -66,7 +73,15 @@ export class Partida extends DurableObject<Env> {
 
     if (request.method === 'POST') {
       if (this.g) return Response.json({ error: 'ocupada' }, { status: 409 })
+      let pantalla: string | undefined
+      try {
+        const pedido = (await request.json()) as { pantalla?: unknown } | null
+        if (typeof pedido?.pantalla === 'string' && ID_VALIDO.test(pedido.pantalla)) pantalla = pedido.pantalla
+      } catch {
+        // sin cuerpo: una sala normal
+      }
       this.g = {
+        pantalla,
         codigo,
         partida: 0,
         fase: 'sala',
@@ -83,7 +98,7 @@ export class Partida extends DurableObject<Env> {
 
     const id = url.searchParams.get('id') ?? ''
     const nombre = (url.searchParams.get('nombre') ?? '').trim().slice(0, 14) || 'Jugador'
-    if (!/^[\w-]{8,64}$/.test(id)) return Response.json({ error: 'Identificador no válido' }, { status: 400 })
+    if (!ID_VALIDO.test(id)) return Response.json({ error: 'Identificador no válido' }, { status: 400 })
     const pedido = url.searchParams.get('avatar')
     const avatar = esAvatar(pedido) ? pedido : undefined
 
@@ -93,7 +108,8 @@ export class Partida extends DurableObject<Env> {
     const par = new WebSocketPair()
     this.ctx.acceptWebSocket(par[1])
     par[1].serializeAttachment({ id, nombre, avatar } satisfies Etiqueta)
-    this.sentar(id, nombre, avatar)
+    // La pantalla del aula no se sienta: solo mira y reparte.
+    if (id !== this.g.pantalla) this.sentar(id, nombre, avatar)
     await this.guardar()
     this.difundir()
     return new Response(null, { status: 101, webSocket: par[0] })
@@ -102,31 +118,36 @@ export class Partida extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, texto: string | ArrayBuffer) {
     const g = this.g
     const quien = this.etiqueta(ws)
-    if (!g || !quien || typeof texto !== 'string') return
+    if (!g || !quien || typeof texto !== 'string' || texto.length > MENSAJE_MAX) return
     let m: DelCliente
     try {
       m = JSON.parse(texto)
     } catch {
       return
     }
+    if (!m || typeof m !== 'object' || typeof m.t !== 'string') return
     const sitio = g.asientos.findIndex((a) => a.id === quien.id)
-    // Anfitrión efectivo: el primero de la lista que está conectado. Si el 0 se va, otro puede seguir.
-    const anfitrion = sitio >= 0 && sitio === this.anfitrion()
+    // Anfitrión efectivo: la pantalla del aula, si está conectada; si no, el primero de la lista que está
+    // conectado. Si el 0 se va, otro puede seguir.
+    const esPantalla = !!g.pantalla && quien.id === g.pantalla
+    const anfitrion = esPantalla || (sitio >= 0 && sitio === this.anfitrion())
     let jugada: Resultado | undefined
-
-    // «Otra partida»: vuelta a la sala y a repartir en el mismo paso, sin que nadie toque los ajustes.
-    if (m.t === 'repetir') {
-      if (!anfitrion || g.fase !== 'juego') return
-      this.aLaSala()
-      m = { t: 'empezar', sinAusentes: m.sinAusentes }
-    }
-    // Repartir sin los desconectados: se les quita de la sala antes (nunca a quien reparte).
-    if (m.t === 'empezar' && m.sinAusentes && anfitrion && g.fase === 'sala') {
-      const conectados = this.conectados()
-      g.asientos = g.asientos.filter((a) => a.id === quien.id || conectados.has(a.id))
-    }
+    // Si algo falla a medias, la sala vuelve a como estaba: ni se guarda ni se difunde un estado a medio hacer.
+    const antes = structuredClone(g)
 
     try {
+      // «Otra partida»: vuelta a la sala y a repartir en el mismo paso, sin que nadie toque los ajustes.
+      if (m.t === 'repetir') {
+        if (!anfitrion || g.fase !== 'juego') return
+        this.aLaSala()
+        m = { t: 'empezar', sinAusentes: m.sinAusentes }
+      }
+      // Repartir sin los desconectados: se les quita de la sala antes (nunca a quien reparte).
+      if (m.t === 'empezar' && m.sinAusentes && anfitrion && g.fase === 'sala') {
+        const conectados = this.conectados()
+        g.asientos = g.asientos.filter((a) => a.id === quien.id || conectados.has(a.id))
+      }
+
       switch (m.t) {
         case 'config':
           if (anfitrion && g.fase === 'sala') g.config = validar(m.config)
@@ -158,7 +179,7 @@ export class Partida extends DurableObject<Env> {
         }
 
         case 'quitar': {
-          if (!anfitrion || m.jugador === sitio || !g.asientos[m.jugador]) break
+          if (!anfitrion || !Number.isInteger(m.jugador) || m.jugador === sitio || !g.asientos[m.jugador]) break
           if (g.fase === 'sala') g.asientos.splice(m.jugador, 1)
           else if (g.estado) g.estado = abandonar(g.estado, m.jugador).estado
           break
@@ -168,9 +189,11 @@ export class Partida extends DurableObject<Env> {
           if (g.fase === 'juego' && g.estado && sitio >= 0) g.estado = abandonar(g.estado, sitio).estado
           break
 
-        case 'avatar':
-          if (g.fase === 'sala' && sitio >= 0 && esAvatar(m.avatar) && !g.asientos.some((a, i) => i !== sitio && a.avatar === m.avatar)) g.asientos[sitio].avatar = m.avatar
+        case 'avatar': {
+          const avatar = m.avatar
+          if (g.fase === 'sala' && sitio >= 0 && esAvatar(avatar) && !g.asientos.some((a, i) => i !== sitio && a.avatar === avatar)) g.asientos[sitio].avatar = avatar
           break
+        }
 
         case 'otra':
           if (anfitrion && g.fase === 'juego') this.aLaSala()
@@ -181,7 +204,11 @@ export class Partida extends DurableObject<Env> {
           ws.close(1000, 'salir')
           break
       }
+      // Si ya no queda nadie jugando (todos han abandonado o se les ha quitado), la partida no puede seguir:
+      // vuelta a la sala de espera, donde se puede repartir otra.
+      if (g.fase === 'juego' && g.estado && !g.estado.ganadores.length && g.estado.jugadores.every((j) => j.eliminado)) this.aLaSala()
     } catch (e) {
+      this.g = antes
       this.enviar(ws, { t: 'error', mensaje: e instanceof Error ? e.message : 'Error' })
       return
     }
@@ -210,10 +237,17 @@ export class Partida extends DurableObject<Env> {
     return new Set(abiertas.map((ws) => this.etiqueta(ws)?.id))
   }
 
-  /** El anfitrión efectivo: el primer asiento conectado (-1 si no hay ninguno). */
+  /** La pantalla del aula está conectada: entonces reparte ella. */
+  private mandaPantalla(sin?: WebSocket): boolean {
+    return !!this.g?.pantalla && this.conectados(sin).has(this.g.pantalla)
+  }
+
+  /** El anfitrión efectivo entre los jugadores: el primer asiento conectado (-1 si no hay ninguno o si reparte
+      la pantalla del aula). */
   private anfitrion(sin?: WebSocket): number {
+    if (!this.g || this.mandaPantalla(sin)) return -1
     const conectados = this.conectados(sin)
-    return this.g ? this.g.asientos.findIndex((a) => conectados.has(a.id)) : -1
+    return this.g.asientos.findIndex((a) => conectados.has(a.id))
   }
 
   private etiqueta(ws: WebSocket): Etiqueta | null {
@@ -228,6 +262,7 @@ export class Partida extends DurableObject<Env> {
   /** Da sitio al dispositivo: el suyo si ya lo tenía; uno nuevo solo en la sala de espera. */
   private sentar(id: string, nombre: string, avatar?: string) {
     const g = this.g!
+    if (id === g.pantalla) return
     const mio = g.asientos.find((a) => a.id === id)
     if (mio) {
       if (g.fase === 'sala') mio.nombre = nombre
@@ -272,27 +307,31 @@ export class Partida extends DurableObject<Env> {
     const conectados = this.conectados(sin)
     const e = g.estado
     const fechas: Anios = {}
-    if (e) for (const id of [...e.cronologia, ...e.descartes]) fechas[id] = anios[id]
+    // También las de las cartas falladas, que se repasan al final aunque los descartes se hayan vuelto a barajar.
+    if (e) for (const id of [...e.cronologia, ...e.descartes, ...e.jugadores.flatMap((j) => j.falladas ?? [])]) fechas[id] = anios[id]
     const base = {
       codigo: g.codigo,
       partida: g.partida,
       fase: g.fase,
-      anfitrion: g.asientos.findIndex((a) => conectados.has(a.id)),
+      anfitrion: this.anfitrion(sin),
+      pantalla: !!g.pantalla,
+      mandaPantalla: this.mandaPantalla(sin),
       jugadores: g.asientos.map((a) => ({ nombre: a.nombre, avatar: a.avatar ?? '', conectado: conectados.has(a.id) })),
       config: g.config,
       vista: e ? vistaDe(e) : null,
       fechas,
     }
     for (const ws of abiertas) {
-      const sitio = g.asientos.findIndex((a) => a.id === this.etiqueta(ws)?.id)
-      const sala: Sala = { ...base, tu: sitio < 0 ? null : sitio }
+      const id = this.etiqueta(ws)?.id
+      const sitio = g.asientos.findIndex((a) => a.id === id)
+      const sala: Sala = { ...base, tu: sitio < 0 ? null : sitio, eresPantalla: !!g.pantalla && id === g.pantalla }
       this.enviar(ws, { t: 'sala', sala, jugada })
     }
   }
 }
 
 function validar(c: Config): Config {
-  const ambitos = (Object.keys(AMBITOS) as Ambito[]).filter((a) => c?.ambitos?.includes(a))
+  const ambitos = Array.isArray(c?.ambitos) ? (Object.keys(AMBITOS) as Ambito[]).filter((a) => c.ambitos.includes(a)) : []
   const n = Number(c?.opciones?.cartasIniciales)
   if (!ambitos.length) throw new Error('Elige al menos una serie')
   if (!Number.isInteger(n) || n < MANO_MIN || n > MANO_MAX) throw new Error('Número de cartas no válido')

@@ -1,6 +1,6 @@
 import cartasJson from '../../compartido/cartas.json'
 import { esAvatar } from '../../compartido/avatares'
-import { MAX_JUGADORES, OPCIONES, type Anios, type EstadoClasico } from '../../compartido/clasico'
+import { MANO_MAX, MANO_MIN, MAX_JUGADORES, OPCIONES, topeValido, type Anios, type EstadoClasico } from '../../compartido/clasico'
 import type { Config } from '../../compartido/protocolo'
 import type { Ambito, Carta } from '../../compartido/tipos'
 
@@ -15,7 +15,14 @@ export const cuentaPorAmbito = cartas.reduce(
 /** Los años van en un archivo aparte que solo se descarga para jugar en este dispositivo. */
 let anios: Promise<Anios> | null = null
 export function cargarAnios(): Promise<Anios> {
-  return (anios ??= import('../../compartido/anios.json').then((m) => m.default as unknown as Anios))
+  // Si falla la descarga (un corte de cobertura), no se guarda el fallo: la próxima vez se vuelve a pedir.
+  return (anios ??= import('../../compartido/anios.json').then(
+    (m) => m.default as unknown as Anios,
+    (e) => {
+      anios = null
+      throw e
+    },
+  ))
 }
 
 /** El año como se escribe en la carta: «c.» si es aproximado y un guion antes de nuestra era («c. -3500»).
@@ -66,8 +73,33 @@ export function guardarPartida(e: EstadoClasico | null) {
 export function partidaGuardada(): EstadoClasico | null {
   try {
     const e = JSON.parse(localStorage.getItem(CLAVE) ?? 'null')
-    if (!e || e.modo !== 'clasico' || e.ganadores.length || !e.cronologia.every((id: string) => porId[id])) return null
-    e.opciones ??= { ...OPCIONES } // partidas guardadas antes de que hubiera opciones
+    // Lo guardado puede estar roto o ser de un formato viejo: si algo no cuadra, se descarta.
+    const cartasValidas = (l: unknown) => Array.isArray(l) && l.every((id) => typeof id === 'string' && !!porId[id])
+    const sitio = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < e.jugadores.length
+    const valen =
+      e?.modo === 'clasico' &&
+      Array.isArray(e.ganadores) &&
+      !e.ganadores.length &&
+      cartasValidas(e.cronologia) &&
+      e.cronologia.length > 0 &&
+      cartasValidas(e.mazo) &&
+      cartasValidas(e.descartes) &&
+      Array.isArray(e.jugadores) &&
+      e.jugadores.length >= 1 &&
+      e.jugadores.length <= MAX_JUGADORES &&
+      e.jugadores.every((j: Record<string, unknown>) => typeof j?.nombre === 'string' && cartasValidas(j.mano)) &&
+      sitio(e.turno) &&
+      sitio(e.inicial) &&
+      Number.isInteger(e.ronda)
+    if (!valen) return null
+    // Partidas guardadas antes de que hubiera opciones, o con alguna que falta.
+    const o = e.opciones ?? {}
+    const n = Number(o.cartasIniciales)
+    e.opciones = {
+      ...o,
+      cartasIniciales: Number.isInteger(n) && n >= MANO_MIN && n <= MANO_MAX ? n : OPCIONES.cartasIniciales,
+      alFallar: o.alFallar === 'recolocar' ? 'recolocar' : 'descartar',
+    }
     return e
   } catch {
     return null
@@ -80,7 +112,17 @@ export function configGuardada(): Config {
   const defecto: Config = { ambitos: Object.keys(cuentaPorAmbito) as Ambito[], opciones: { ...OPCIONES } }
   try {
     const c = JSON.parse(localStorage.getItem(CLAVE_CONFIG) ?? 'null')
-    return c?.ambitos?.length && c.opciones ? { ambitos: c.ambitos, opciones: { ...OPCIONES, ...c.opciones } } : defecto
+    const ambitos = Array.isArray(c?.ambitos) ? defecto.ambitos.filter((a) => c.ambitos.includes(a)) : []
+    if (!ambitos.length || !c.opciones || typeof c.opciones !== 'object') return defecto
+    const n = Number(c.opciones.cartasIniciales)
+    return {
+      ambitos,
+      opciones: {
+        cartasIniciales: Number.isInteger(n) && n >= MANO_MIN && n <= MANO_MAX ? n : OPCIONES.cartasIniciales,
+        alFallar: c.opciones.alFallar === 'recolocar' ? 'recolocar' : 'descartar',
+        topeCronologia: topeValido(c.opciones.topeCronologia),
+      },
+    }
   } catch {
     return defecto
   }

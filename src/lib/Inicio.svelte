@@ -153,7 +153,7 @@
     <span class="sellos">
       <span class="dac" aria-hidden="true"><span class="d">d</span><span class="a">a</span>c</span>
       <span class="raya" aria-hidden="true"></span>
-      <img src="/img/cepa.svg" alt="CEPA Coria" />
+      <img src="/img/cepa.svg" alt="CEPA Coria" width="1554" height="581" />
     </span>
     <span>
       Carlos Cruz González y Rodrigo Muñoz Martínez<br />

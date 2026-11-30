@@ -32,7 +32,12 @@ export const nombreGuardado = () => guardado('desacronico.nombre')
 export const avatarGuardado = () => (esAvatar(guardado('desacronico.avatar')) ? guardado('desacronico.avatar') : '')
 export const guardarAvatar = (a: string) => guardar('desacronico.avatar', a)
 export const salaGuardada = () => guardado('desacronico.sala')
-export const olvidarSala = () => guardar('desacronico.sala', '')
+/** La sala que este dispositivo abrió como pantalla grande del aula: al recargar vuelve a entrar como pantalla. */
+export const esPantallaGuardada = (codigo: string) => !!codigo && guardado('desacronico.pantalla') === codigo
+export const olvidarSala = () => {
+  guardar('desacronico.sala', '')
+  guardar('desacronico.pantalla', '')
+}
 
 /** Petición al servidor de partidas, con los fallos de red y del servidor dichos en cristiano. */
 async function pedir(ruta: string, opciones?: RequestInit): Promise<unknown> {
@@ -46,16 +51,21 @@ async function pedir(ruta: string, opciones?: RequestInit): Promise<unknown> {
   return r.json()
 }
 
-export async function crearSala(): Promise<string> {
-  return ((await pedir('/api/partida', { method: 'POST' })) as { codigo: string }).codigo
+/** Abre una sala nueva. Con `pantalla`, este dispositivo será la pantalla grande del aula: no juega, pero reparte. */
+export async function crearSala(pantalla = false): Promise<string> {
+  const cuerpo = pantalla ? { body: JSON.stringify({ pantalla: idDeSesion }), headers: { 'Content-Type': 'application/json' } } : {}
+  const codigo = ((await pedir('/api/partida', { method: 'POST', ...cuerpo })) as { codigo: string }).codigo
+  if (pantalla) guardar('desacronico.pantalla', codigo)
+  return codigo
 }
 
 export async function existeSala(codigo: string): Promise<boolean> {
   return ((await pedir(`/api/partida/${codigo}`)) as { existe: boolean }).existe
 }
 
-/** Este dispositivo hace de anfitrión en la sala (el primero conectado de la lista). */
-export const esAnfitrion = (s: Sala | null) => !!s && s.tu !== null && s.tu === s.anfitrion
+/** Este dispositivo hace de anfitrión en la sala: la pantalla del aula si la hay y está conectada; si no, el
+    primero conectado de la lista. */
+export const esAnfitrion = (s: Sala | null) => !!s && (s.eresPantalla ? !!s.mandaPantalla : s.tu !== null && s.tu === s.anfitrion)
 
 /** «Tu turno» en línea: tres toques cortos, para quien tiene el móvil en la mesa y no mira (A11Y-18). */
 export const vibrarTurno = () => {
@@ -94,8 +104,10 @@ export class Conexion {
     readonly codigo: string,
     readonly nombre: string,
     readonly avatar = '',
+    /** La pantalla del aula: entra sin nombre y sin sitio en la mesa. */
+    readonly pantalla = false,
   ) {
-    guardar('desacronico.nombre', nombre)
+    if (!pantalla) guardar('desacronico.nombre', nombre)
     guardar('desacronico.sala', codigo)
     document.addEventListener('visibilitychange', this.alVolver)
     this.abrir()
@@ -117,7 +129,12 @@ export class Conexion {
     }
     ws.onmessage = (ev) => {
       if (ev.data === 'pong') return
-      const m = JSON.parse(ev.data) as DelServidor
+      let m: DelServidor
+      try {
+        m = JSON.parse(ev.data)
+      } catch {
+        return
+      }
       if (m.t === 'error') {
         this.error = m.mensaje
         return
@@ -132,6 +149,11 @@ export class Conexion {
       // Cierres definitivos: salida voluntaria, otra pestaña ocupa el sitio o la sala ha caducado.
       if (this.estado === 'cerrada' || ev.code === 1000 || ev.code === 4000 || ev.code === 1001) {
         if (ev.code === 4000) this.error = 'Has abierto la partida en otra pestaña.'
+        // Nadie la usó en un día y se borró: que la portada no ofrezca volver a ella.
+        if (ev.code === 1001 && ev.reason === 'caducada') {
+          this.error = 'La sala ha caducado.'
+          if (salaGuardada() === this.codigo) olvidarSala()
+        }
         this.estado = 'cerrada'
         return
       }
@@ -194,6 +216,9 @@ export class Conexion {
       abandonar: () => this.enviar({ t: 'abandonar' }),
       get aLaSala() {
         return esAnfitrion(conexion.sala) ? vuelta : undefined
+      },
+      get repartePantalla() {
+        return !!conexion.sala?.mandaPantalla
       },
       tuTurno: vibrarTurno,
       escuchar: (f) => this.escuchar((s, jugada) => s.vista && s.partida === partida && f(suceso(s, jugada))),

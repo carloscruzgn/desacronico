@@ -140,11 +140,6 @@
     margin: 0 2px;
     font: 700 1.1rem/1.2 var(--ui);
   }
-  .titulo small {
-    font: italic 0.9rem var(--ui);
-    color: #55544c;
-    margin-left: 0.3em;
-  }
   .callar {
     justify-self: start;
     min-height: 44px;

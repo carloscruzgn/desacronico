@@ -6,7 +6,7 @@
   import { avatarLibre } from '../../compartido/avatares'
   import { MAX_JUGADORES, minimoCartas } from '../../compartido/clasico'
   import { esCodigo, type JugadorSala } from '../../compartido/protocolo'
-  import { avatarGuardado, Conexion, crearSala, esAnfitrion, existeSala, guardarAvatar, nombreGuardado, olvidarSala, salaGuardada } from './conexion.svelte'
+  import { avatarGuardado, Conexion, crearSala, esAnfitrion, esPantallaGuardada, existeSala, guardarAvatar, nombreGuardado, olvidarSala, salaGuardada } from './conexion.svelte'
   import { Toca } from './aparato'
   import Avatares from './Avatares.svelte'
   import { abrirCapa, capa, cerrarCapa, guardiaAtras, type Capa } from './capas'
@@ -72,6 +72,13 @@
 
   onDestroy(() => conexion?.cerrar())
 
+  // En la pantalla del aula todo se compone a la medida de la pantalla (app.css).
+  const enPantalla = $derived(!!sala?.eresPantalla)
+  $effect(() => {
+    document.documentElement.classList.toggle('pantalla', enPantalla)
+    return () => document.documentElement.classList.remove('pantalla')
+  })
+
   // «Atrás» en la sala libera el asiento, como la flecha; si el anfitrión deja gente dentro, antes se le pregunta.
   // En la mesa, «atrás» lleva al menú y el asiento se guarda (la mesa puede quedarse con él para abrir su menú).
   onMount(() =>
@@ -121,7 +128,8 @@
   })
   onDestroy(() => clearTimeout(relojAviso))
 
-  const clave = (j: JugadorSala) => `${j.nombre}|${j.avatar}`
+  // Por el nombre: si fuera también por el avatar, al cambiarlo se contaría que alguien sale y vuelve a entrar.
+  const clave = (j: JugadorSala) => j.nombre
   function cambios(a: JugadorSala[], b: JugadorSala[]): string[] {
     const partes: string[] = []
     const enA = new Map(a.map((j) => [clave(j), j]))
@@ -138,12 +146,18 @@
 
   // Al recargar la página en mitad de una partida se vuelve a entrar sin preguntar.
   // svelte-ignore state_referenced_locally
-  if (nombre && esCodigo(codigo) && (directo || (invitacion && invitacion === salaGuardada()))) entrar(false)
+  // svelte-ignore state_referenced_locally
+  const volver = esCodigo(codigo) && (directo || (!!invitacion && invitacion === salaGuardada()))
+  // La pantalla del aula vuelve a entrar como pantalla, sin nombre.
+  // svelte-ignore state_referenced_locally
+  if (volver && esPantallaGuardada(codigo)) entrar(false, true)
+  else if (volver && nombre) entrar(false)
 
-  async function entrar(crear: boolean) {
+  /** Crear una sala o entrar en una. Con `pantalla`, este dispositivo es la pantalla grande del aula: no juega. */
+  async function entrar(crear: boolean, pantalla = false) {
     errorNombre = errorCodigo = error = ''
     const quien = nombre.trim()
-    if (!quien) {
+    if (!quien && !pantalla) {
       errorNombre = 'Escribe tu nombre para que los demás sepan quién eres.'
       campoNombre?.focus()
       return
@@ -156,7 +170,7 @@
     }
     cargando = true
     try {
-      const destino = crear ? await crearSala() : c
+      const destino = crear ? await crearSala(pantalla) : c
       if (!crear && !(await existeSala(destino))) {
         if (destino === salaGuardada()) olvidarSala()
         errorCodigo = 'No hay ninguna sala con ese código. Puede que haya caducado.'
@@ -164,8 +178,11 @@
         cargando = false
         return
       }
-      guardarAvatar(avatar)
-      conexion = new Conexion(destino, quien, avatar)
+      if (pantalla) conexion = new Conexion(destino, '', '', true)
+      else {
+        guardarAvatar(avatar)
+        conexion = new Conexion(destino, quien, avatar)
+      }
       history.replaceState(history.state, '', `/?sala=${destino}`)
     } catch (e) {
       error = e instanceof Error ? e.message : 'No se pudo conectar.'
@@ -210,7 +227,7 @@
     if (!conexion) return
     const anterior = conexion
     anterior.cerrar()
-    conexion = new Conexion(anterior.codigo, anterior.nombre, avatar)
+    conexion = anterior.pantalla ? new Conexion(anterior.codigo, '', '', true) : new Conexion(anterior.codigo, anterior.nombre, avatar)
   }
 
   function cambiarAvatar(a: string) {
@@ -247,6 +264,19 @@
 
   const letras = $derived([0, 1, 2, 3].map((k) => codigo.trim().toUpperCase()[k] ?? ''))
 </script>
+
+<!-- La invitación, con forma de reverso de carta: la marca, el QR de ilustración, la pestaña del CEPA y una banda
+     en tinta con el código. -->
+{#snippet naipe(codigoSala: string)}
+  <div class="naipe">
+    <div class="marca-naipe" aria-hidden="true"><Marca /></div>
+    <div class="ilustracion">
+      <button class="qr" aria-label="Ampliar el código QR de la sala" onclick={() => (qrGrande = true)}>{@html qr}</button>
+      <div class="pestana" aria-hidden="true"><img src="/img/cepa.svg" alt="" /></div>
+    </div>
+    <p class="banda"><span class="sr-only">Código de la sala: </span>{codigoSala}</p>
+  </div>
+{/snippet}
 
 {#if !conexion}
   <main class="formulario">
@@ -344,6 +374,7 @@
       <div class="opcion">
         <h2>Crear una nueva sala</h2>
         <button class="boton secundario icono-izq" disabled={cargando} onclick={() => entrar(true)}><Icono nombre="sala" lado={34} />Crear</button>
+        <p class="otra-sala"><button class="enlace" disabled={cargando} onclick={() => entrar(true, true)}>Crear en pantalla grande</button></p>
       </div>
     {/if}
   </main>
@@ -351,6 +382,51 @@
   <main class="centro">
     <p class="ayuda" tabindex="-1" data-titulo>{conexion.estado === 'cerrada' ? conexion.error || 'No se pudo entrar en la sala.' : 'Conectando…'}</p>
     <button class="boton secundario" onclick={() => salir(false)}>Volver</button>
+  </main>
+{:else if sala.fase === 'sala' && sala.eresPantalla}
+  <!-- La pantalla del aula: la invitación en grande, quién va entrando y «Repartir». Ella no juega. -->
+  <main class="sala aula">
+    <header>
+      <BotonIcono icono="atras" etiqueta="Cerrar la sala" onclick={flechaSala} />
+      <h1 tabindex="-1" data-titulo>Sala de espera</h1>
+    </header>
+    <p class="sr-only" role="status">{anuncio}</p>
+
+    <div class="aula-columnas">
+      <div class="aula-invitacion">
+        {@render naipe(sala.codigo)}
+        <p class="aula-entrar">Escanea el QR o escribe el código en <b>{location.host}</b></p>
+      </div>
+
+      <div class="aula-lado">
+        <h2>Jugadores <small>{sala.jugadores.length} de {MAX_JUGADORES}</small></h2>
+        {#if sala.jugadores.length}
+          <ul class="aula-jugadores">
+            {#each sala.jugadores as j, i (i)}
+              <li class:ausente={!j.conectado} in:scale={{ duration: dura(260), start: 0.6 }}>
+                <Moneda avatar={j.avatar} nombre={j.nombre} />
+                <span class="nombre">{j.nombre}</span>
+                {#if !j.conectado}<small>desconectado</small>{/if}
+                {#if anfitrion}<button class="quitar" aria-label="Quitar a {j.nombre}" onclick={() => pedirQuitar(i)}>×</button>{/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="ayuda">Aún no ha entrado nadie.</p>
+        {/if}
+
+        <details class="aula-ajustes">
+          <summary>Ajustes de la partida</summary>
+          <Opciones config={sala.config} fija={!anfitrion} oncambio={(config) => conexion!.enviar({ t: 'config', config })} />
+        </details>
+
+        <div class="aula-pie">
+          <p class="error" role="alert">{conexion.error || (mazo < minimo ? `Hacen falta al menos ${minimo} cartas en el mazo.` : '')}</p>
+          <!-- Conectada, la pantalla siempre reparte (el servidor se lo da en cuanto entra). -->
+          <button class="boton" disabled={!anfitrion || !sala.jugadores.length || mazo < minimo} onclick={() => repartir('empezar')}><Icono nombre="repartir" lado={32} />Repartir</button>
+        </div>
+      </div>
+    </div>
   </main>
 {:else if sala.fase === 'sala'}
   <main class="sala">
@@ -362,17 +438,8 @@
 
     <div class="columnas">
       <div>
-        <!-- La invitación, con forma de reverso de carta: la marca, el QR de ilustración, la pestaña del CEPA
-             y una banda en tinta con el código. -->
         <div class="invitacion">
-          <div class="naipe">
-            <div class="marca-naipe" aria-hidden="true"><Marca /></div>
-            <div class="ilustracion">
-              <button class="qr" aria-label="Ampliar el código QR de la sala" onclick={() => (qrGrande = true)}>{@html qr}</button>
-              <div class="pestana" aria-hidden="true"><img src="/img/cepa.svg" alt="" /></div>
-            </div>
-            <p class="banda"><span class="sr-only">Código de la sala: </span>{sala.codigo}</p>
-          </div>
+          {@render naipe(sala.codigo)}
           <div class="invitar">
             <p class="ayuda">Para acceder, los nuevos jugadores pueden escanear el QR o introducir el código de cuatro letras en <b>Juega en línea</b>.</p>
             <button class="boton" onclick={compartir}>{copiado ? 'Enlace copiado' : 'Invitar'}</button>
@@ -422,7 +489,7 @@
         {#if sala.jugadores.length === 1}<p class="ayuda centrado">Aún no ha entrado nadie más.<br />Una vez que se reparta, quien entre después solo podrá mirar.</p>{/if}
         <button class="boton" disabled={mazo < minimo} onclick={() => repartir('empezar')}><Icono nombre="repartir" lado={32} />Repartir</button>
       {:else}
-        <p class="ayuda centrado">Esperando a que {sala.jugadores[sala.anfitrion]?.nombre ?? 'el anfitrión'} reparta…</p>
+        <p class="ayuda centrado">{sala.mandaPantalla ? 'Esperando a que se reparta en la pantalla…' : `Esperando a que ${sala.jugadores[sala.anfitrion]?.nombre ?? 'el anfitrión'} reparta…`}</p>
       {/if}
     </div>
   </main>
@@ -433,6 +500,8 @@
       onsalir={() => salir(false)}
       onotra={anfitrion ? () => repartir('repetir') : undefined}
       oncambiar={anfitrion ? () => conexion!.enviar({ t: 'otra' }) : undefined}
+      pantalla={enPantalla}
+      codigo={sala.codigo}
     />
   {/key}
 {/if}
@@ -1046,6 +1115,99 @@
     color: var(--tinta);
     box-shadow: inset 0 0 0 1px var(--gris);
   }
+
+  /* La pantalla del aula: todo a la medida de la pantalla (--u, en app.css). La invitación, tan alta como deja la
+     pantalla; a su lado, quién ha entrado, los ajustes plegados y «Repartir». */
+  main.sala.aula {
+    max-width: none;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: calc(14 * var(--u, 1px)) calc(40 * var(--u, 1px)) calc(24 * var(--u, 1px));
+  }
+  .aula-columnas {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: calc(56 * var(--u, 1px));
+    margin-top: calc(10 * var(--u, 1px));
+  }
+  .aula-invitacion {
+    display: grid;
+    justify-items: center;
+    gap: calc(14 * var(--u, 1px));
+  }
+  /* El naipe, tan alto como cabe bajo el título y sobre la línea de debajo. */
+  .aula .naipe { width: min(44vw, calc((100dvh - 180 * var(--u, 1px)) * 554 / 766)); }
+  .aula-entrar {
+    margin: 0;
+    color: var(--gris-claro);
+    font-size: 1.2rem;
+    text-align: center;
+  }
+  .aula-entrar b { color: var(--papel); }
+  .aula-lado h2 { margin-top: 0.4em; }
+  .aula-jugadores {
+    --lado: calc(64 * var(--u, 1px));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(14 * var(--u, 1px)) calc(24 * var(--u, 1px));
+  }
+  .aula-jugadores li {
+    display: flex;
+    align-items: center;
+    gap: calc(14 * var(--u, 1px));
+    min-width: 0;
+    font-size: 1.35rem;
+  }
+  .aula-jugadores li.ausente { opacity: 0.55; }
+  .aula-jugadores .nombre {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+  .aula-jugadores small { margin: 0; }
+  .aula-jugadores .quitar {
+    flex: none;
+    margin-left: auto;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+  .aula-ajustes { margin-top: calc(26 * var(--u, 1px)); }
+  .aula-ajustes summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .aula-ajustes summary::before {
+    content: '▸';
+    color: var(--acento);
+    transition: rotate 0.2s;
+  }
+  .aula-ajustes[open] summary::before { rotate: 90deg; }
+  .aula-ajustes summary::-webkit-details-marker { display: none; }
+  .aula-ajustes summary { list-style: none; }
+  .aula-pie {
+    margin-top: calc(22 * var(--u, 1px));
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+  .aula-pie .error:empty { display: none; }
+  .aula-pie .boton { min-width: calc(320 * var(--u, 1px)); }
 
   /* Escritorio: la sala en dos columnas, como la preparación; «Repartir» en medio. */
   @media (min-width: 960px) {

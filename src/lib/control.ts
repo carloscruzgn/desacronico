@@ -26,6 +26,8 @@ export interface Controlador {
   abandonar(): void
   /** En línea, el anfitrión devuelve a todos a la sala de espera. Solo está mientras eres el anfitrión. */
   aLaSala?(): void
+  /** En línea: la pantalla del aula está conectada y es ella la que reparte. */
+  repartePantalla?: boolean
   /** En línea: avisar con una vibración de que te toca (para quien no está mirando la pantalla). */
   tuTurno?(): void
   escuchar(f: (s: Suceso) => void): () => void

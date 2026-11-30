@@ -210,6 +210,7 @@ function desbloquear() {
 function cargarEfectos(c: AudioContext): Promise<void> {
   return (cargando ??= Promise.all(
     EFECTOS.map(async (e) => {
+      if (buferes.has(e)) return
       try {
         const r = await fetch(urlEfecto(e))
         if (!r.ok) return
@@ -221,7 +222,10 @@ function cargarEfectos(c: AudioContext): Promise<void> {
         // Un efecto que no carga se queda mudo; los demás siguen.
       }
     }),
-  ).then(() => {}))
+  ).then(() => {
+    // Si alguno no llegó (un corte de red), la próxima vez se vuelven a pedir los que faltan.
+    if (buferes.size < EFECTOS.length) cargando = null
+  }))
 }
 
 /** Suena un efecto de mesa. Si aún no se ha cargado, se carga y suena solo si llega a tiempo (medio segundo). */
@@ -273,9 +277,14 @@ let pausa: ReturnType<typeof setTimeout> | undefined
 let indice: Promise<Indice | null> | null = null
 
 function cargarIndice(): Promise<Indice | null> {
+  // Un fallo (sin red, el servidor no responde) no se guarda: la próxima lectura lo vuelve a pedir.
   return (indice ??= fetch('/audio/indice.json')
     .then((r) => (r.ok ? (r.json() as Promise<Indice>) : null))
-    .catch(() => null))
+    .catch(() => null)
+    .then((i) => {
+      if (!i) indice = null
+      return i
+    }))
 }
 
 function ponerHablando(si: boolean) {

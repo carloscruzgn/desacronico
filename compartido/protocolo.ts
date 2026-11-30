@@ -30,6 +30,13 @@ export interface Sala {
   vista: VistaClasico | null
   /** Años de las cartas ya descubiertas. */
   fechas: Anios
+  /** La sala se abrió desde la pantalla grande del aula, que no juega: sigue la partida y reparte. */
+  pantalla?: boolean
+  /** La pantalla está conectada y hace de anfitrión (entonces `anfitrion` es -1). Si se desconecta, reparte el
+      primero de la lista que esté conectado, hasta que vuelva. */
+  mandaPantalla?: boolean
+  /** Este dispositivo es la pantalla. */
+  eresPantalla?: boolean
 }
 
 export type DelServidor =

@@ -5,7 +5,7 @@
   "lang": "es",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#18211e",
   "theme_color": "#18211e",
   "icons": [

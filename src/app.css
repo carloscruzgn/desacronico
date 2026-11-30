@@ -128,6 +128,20 @@
   background: var(--tapete-2);
 }
 
+/* La pantalla grande del aula: todo crece con la pantalla. --u es 1 px en una de 1280 × 720 (la medida a la que
+   se compone) y la letra, 17 px a esa medida, como en el resto de la web; lo que va en rem crece con ella, y lo
+   que va en px lo escala cada pantalla con --u. */
+:root.pantalla {
+  --u: max(0.75px, min(calc(100vw / 1280), calc(100dvh / 720)));
+  font-size: calc(17 * var(--u));
+}
+/* Las ventanas de papel (preguntas, menú y final de la partida, lista), con el ancho a la misma escala que su letra. */
+:root.pantalla .caja { width: min(100%, calc(400 * var(--u))); }
+:root.pantalla .premio { width: min(100%, calc(420 * var(--u))); }
+:root.pantalla .final-partida { width: min(100%, calc(460 * var(--u))); }
+:root.pantalla .hoja { width: min(100%, calc(600 * var(--u))); }
+:root.pantalla .cinta { max-width: min(100%, calc(460 * var(--u))); }
+
 * {
   box-sizing: border-box;
 }

@@ -40,11 +40,12 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 
 - **El reglamento impreso no se reimprime**: no proponer cambios al impreso ni a las cartas físicas. Las reglas que solo existen en la web (como la «cronología completa») van en el resumen y en `ACLARACIONES` de `src/lib/textos.ts`. Los `PASOS`, que copian el reglamento original, no se tocan.
 - «Cronología completa»: al cerrar ronda con el tope de cartas en la mesa o más, gana quien tenga menos cartas en la mano; los empatados comparten. Tope ajustable de 15 a 60, 30 por defecto.
-- Sonido apagado por defecto. Final con sello «Gana», sin confeti.
+- Efectos de sonido encendidos de entrada y voz apagada (así desde el 2026-11-15, «efectos encendidos de entrada»). Final con sello «Gana», sin confeti.
 
 ## Pendiente
 
-- **Pantalla de aula**, el siguiente gran bloque: abrir la sala desde la pantalla grande del aula (Android), seguir allí la partida y que los alumnos jueguen desde su móvil. Mientras tanto, no dar por hecho que quien abre la sala juega, ni usar tamaños fijos que no escalen.
+- **Pantalla de aula**: primera versión hecha (2026-11-30). En «Juega en línea», «Crear en pantalla grande» abre una sala desde la pantalla del aula: no juega ni se sienta, reparte y manda mientras está conectada (si se desconecta, reparte el primer jugador conectado hasta que vuelva), y al recargar vuelve a entrar como pantalla. La sala de espera enseña el QR en grande; la mesa se compone como la de escritorio a cualquier tamaño, con `--u` (1 px a 1280 × 720) y la letra escalada en `:root.pantalla` (`src/app.css`). Falta probarla en la pantalla real del aula. No dar por hecho que quien abre la sala juega, ni usar tamaños fijos que no escalen.
+- Auditoría de Antigravity (`_local/auditoria_webs.md`): aplicada en lo de desacrónico el 2026-11-30. Se dejaron a propósito: ocultar las manos de los rivales (el anverso es público y la pantalla enseña la mano de quien juega), sacar el identificador del dispositivo de la dirección del WebSocket, la CSP (pide quitar el script de `www` de `index.html` y una regla de redirección en Cloudflare), el troceo de `Mesa.svelte`, la carga diferida de pantallas, los límites de peticiones (se configuran en el panel de Cloudflare) y las pruebas del Worker.
 - Revisión desde el iPhone: quedan el resto de la sala de espera, el final, el reglamento y el tutorial.
 - Propuesto y sin respuesta de Carlos: funcionamiento sin conexión con service worker; el botón «Entrar en la sala XXXX» con el icono a la izquierda, como «Unirse».
 - Aplazados a propósito: modos de eras y cooperativo; móvil apaisado.

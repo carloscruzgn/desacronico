@@ -160,7 +160,7 @@
     background: rgb(235 233 217 / 0.1);
     color: var(--papel);
     font-size: 1em;
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
@@ -242,7 +242,7 @@
     color: var(--tinta);
     box-shadow: var(--sombra-hoja);
     font-size: 1.15em;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1;
     white-space: nowrap;
     pointer-events: none;
@@ -270,7 +270,7 @@
     flex: none;
     color: var(--papel);
     font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.25rem);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

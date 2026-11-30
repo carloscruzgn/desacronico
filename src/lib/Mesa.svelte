@@ -38,8 +38,12 @@
     onotra?: () => void
     /** Volver a preparar la partida (otros jugadores u otro mazo). Solo en local. */
     oncambiar?: () => void
+    /** En línea, en la pantalla grande del aula: no juega; la mesa se ve a la medida de la pantalla. */
+    pantalla?: boolean
+    /** Código de la sala, que la pantalla enseña en la barra para quien tenga que volver a entrar. */
+    codigo?: string
   }
-  let { control, onsalir, onotra, oncambiar }: Props = $props()
+  let { control, onsalir, onotra, oncambiar, pantalla = false, codigo = '' }: Props = $props()
 
   interface Pieza {
     id: string
@@ -274,7 +278,7 @@
     const [a, b] = [vistas[0].id, vistas[vistas.length - 1].id]
     return `Cronología: ${n}, ${a === b ? anioDicho(a, false) : `de ${anioDicho(a, false)} a ${anioDicho(b, false)}`}`
   })
-  const tituloMano = $derived(solo || !local ? 'Tus cartas' : `Cartas de ${vista.jugadores[visible]?.nombre ?? ''}`)
+  const tituloMano = $derived(solo || (!local && !mirando) ? 'Tus cartas' : `Cartas de ${vista.jugadores[visible]?.nombre ?? ''}`)
 
   let menu = $state(false)
   let confirma = $state<'' | 'abandonar' | 'sala' | 'quitar'>('')
@@ -304,7 +308,7 @@
   const textoCambiar = local ? 'Cambiar jugadores o mazo' : 'Cambiar ajustes'
   /** En línea, quién reparte la siguiente si no eres tú: el primero que sigue conectado. */
   const quienReparte = $derived.by(() => {
-    if (!conectados) return ''
+    if (!conectados || control.repartePantalla) return ''
     const i = conectados.findIndex(Boolean)
     return i >= 0 ? (vista.jugadores[i]?.nombre ?? '') : ''
   })
@@ -566,6 +570,7 @@
 
   onMount(() => {
     const dejar = control.escuchar((s) => {
+      clearTimeout(sinRespuesta)
       cola.push(s)
       if (!atendiendo) atender()
     })
@@ -578,6 +583,7 @@
     })
     repartir().then(atender)
     return () => {
+      clearTimeout(sinRespuesta)
       dejar()
       soltar()
       // Que no siga leyendo una carta en el menú.
@@ -865,9 +871,12 @@
       ocupado = false
       return
     }
-    // Si el servidor no contesta (conexión caída), se devuelve el control al jugador.
-    setTimeout(() => !atendiendo && (ocupado = false), 4000)
+    // Si el servidor no contesta (conexión caída), se devuelve el control al jugador. Se cancela en cuanto llega
+    // cualquier suceso: si no, podía desbloquear a destiempo una jugada posterior.
+    clearTimeout(sinRespuesta)
+    if (!local) sinRespuesta = setTimeout(() => !atendiendo && (ocupado = false), 4000)
   }
+  let sinRespuesta: ReturnType<typeof setTimeout> | undefined
 
   /** Años de unas cartas ya descubiertas, en el formato de las reglas. */
   function aniosDe(ids: string[]): Anios {
@@ -1229,11 +1238,12 @@
 {/snippet}
 
 <!-- Un toque en cualquier sitio de la mesa acelera lo que queda de la jugada (MENU-15). -->
-<main class="mesa" bind:this={mesaEl} class:eligiendo={puedeColocar} class:acabada={!!fin} class:deprisa onpointerdown={apresurar}>
+<main class="mesa" bind:this={mesaEl} class:eligiendo={puedeColocar} class:acabada={!!fin} class:deprisa class:pantalla onpointerdown={apresurar}>
   <h1 class="sr-only" tabindex="-1" data-titulo>Partida</h1>
   <header class="barra">
     <BotonIcono icono="atras" etiqueta={fin ? 'Salir al menú' : 'Salir o abandonar la partida'} onclick={() => (fin ? onsalir() : (menu = true))} />
     <span class="titulo"><Marca /></span>
+    {#if pantalla && codigo}<span class="sala-barra"><span class="sr-only">Código de la sala: </span>{codigo}</span>{/if}
     <BotonIcono icono="reglas" etiqueta="Reglamento" onclick={abrirReglas} />
     <BotonSonido />
     <div class="pilas">
@@ -1414,7 +1424,7 @@
       {/key}
       {#if puedeColocar}
         <p class="sr-only">{local && !solo ? `${nombreTurno}: ¿antes` : '¿Antes'} o después? Elige el hueco donde creas que va. Con el teclado, las flechas izquierda y derecha llevan a los huecos.</p>
-      {:else if mirando || fuera}
+      {:else if (mirando && !pantalla) || fuera}
         <p class="pista">Estás mirando la partida</p>
       {:else if !miTurno}
         <p class="pista">Espera tu turno</p>
@@ -1431,7 +1441,7 @@
           </p>
         {:else if fuera}
           <p class="pista">Ya no juegas esta partida, pero puedes seguir mirándola. Podrás jugar en la siguiente.</p>
-        {:else if mirando}
+        {:else if mirando && !pantalla}
           <p class="pista">Estás mirando: la partida ya había empezado. Podrás jugar en la siguiente.</p>
         {/if}
       {/if}
@@ -1673,7 +1683,7 @@
         <details class="repaso">
           <summary>Cartas que no encajaron <span class="cifras">({falladas.length})</span></summary>
           <ul>
-            {#each falladas as f (f.id + f.quien)}
+            {#each falladas as f, k (k)}
               <li>
                 <span class="anio cifras">{anioDe(f.id) || '?'}</span>
                 <span class="texto-fallada">{@html porId[f.id].texto}{#if !solo}<small> · {vista.jugadores[f.quien].nombre}</small>{/if}</span>
@@ -1686,7 +1696,7 @@
         {#if onotra}
           <button class="boton" onclick={onotra}><Icono nombre="repartir" lado={30} />Otra partida</button>
         {:else}
-          <p class="corona">{quienReparte ? `Esperando a que ${quienReparte} reparta otra` : 'Quien reparte puede empezar otra partida'}</p>
+          <p class="corona">{control.repartePantalla ? 'Esperando a que se reparta otra en la pantalla' : quienReparte ? `Esperando a que ${quienReparte} reparta otra` : 'Quien reparte puede empezar otra partida'}</p>
         {/if}
         {#if oncambiar}<button class="boton secundario" onclick={oncambiar}>{textoCambiar}</button>{/if}
         <!-- La cronología, compuesta en una lámina que se puede guardar. -->
@@ -2998,6 +3008,94 @@
   @media (max-width: 374.98px) {
     .titulo { visibility: hidden; }
   }
+
+  /* La pantalla grande del aula: la composición del escritorio, en cualquier tamaño, y todo a escala de la
+     pantalla. --u vale 1 px en una pantalla de 1280 × 720 y crece con ella (se define en el html, con la letra:
+     app.css). La cronología manda: cartas hasta unos 360 px a esa escala; la mano de quien juega, más pequeña. */
+  .mesa.pantalla {
+    --carta-mano: min(calc(112 * var(--u, 1px)), 16dvh);
+    display: grid;
+    grid-template-columns: calc(310 * var(--u, 1px)) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'barra barra'
+      'franja crono'
+      'jugadores crono'
+      'leyenda crono'
+      'leyenda anios'
+      'leyenda mano';
+  }
+  .pantalla .barra {
+    padding: calc(10 * var(--u, 1px) + env(safe-area-inset-top)) calc(24 * var(--u, 1px)) 0 calc(16 * var(--u, 1px));
+  }
+  /* El código de la sala, a la vista de quien tenga que volver a entrar: en una ficha de papel. */
+  .sala-barra {
+    padding: 0.08em 0.45em;
+    border-radius: 6px;
+    background: var(--grano-papel), var(--papel);
+    color: var(--tinta);
+    font: 700 1.3rem/1.2 var(--ui);
+    letter-spacing: 0.12em;
+  }
+  .pantalla .jugadores {
+    --lado: calc(62 * var(--u, 1px));
+    flex-direction: column;
+    gap: calc(14 * var(--u, 1px));
+    padding: calc(18 * var(--u, 1px)) calc(12 * var(--u, 1px)) calc(12 * var(--u, 1px)) calc(26 * var(--u, 1px));
+    overflow: hidden auto;
+    mask-image: none;
+  }
+  .pantalla .jugadores li {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .pantalla .jugadores .ficha {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: calc(16 * var(--u, 1px));
+    padding: calc(6 * var(--u, 1px)) 0 calc(2 * var(--u, 1px)) calc(6 * var(--u, 1px));
+  }
+  .pantalla .jugadores .nombre {
+    font-size: 1.3rem;
+    text-align: left;
+  }
+  .pantalla .franja {
+    margin: calc(14 * var(--u, 1px)) calc(12 * var(--u, 1px)) 0 calc(32 * var(--u, 1px));
+    font-size: 1rem;
+    text-align: left;
+  }
+  .pantalla .franja .ronda { font-size: 1.15rem; }
+  .pantalla .crono { min-height: 0; }
+  .pantalla .tira,
+  .pantalla.acabada .tira {
+    --bajo: calc(30 * var(--u, 1px));
+    --carta-crono: clamp(
+      min(var(--alto), max(calc(150 * var(--u, 1px)), 40cqw), calc(360 * var(--u, 1px))),
+      var(--reparto),
+      min(calc(360 * var(--u, 1px)), var(--alto))
+    );
+  }
+  .pantalla .anios { margin: calc(4 * var(--u, 1px)) calc(26 * var(--u, 1px)) 0 calc(12 * var(--u, 1px)); }
+  .pantalla .leyenda {
+    align-self: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: calc(18 * var(--u, 1px)) calc(14 * var(--u, 1px)) calc(18 * var(--u, 1px)) calc(26 * var(--u, 1px));
+  }
+  .pantalla .texto { font-size: 1.3rem; }
+  .pantalla .pista { font-size: 1rem; }
+  .pantalla .pista.grande { font-size: 1.45rem; }
+  .pantalla .veredicto,
+  .pantalla .resultado { font-size: 1.6rem; }
+  .pantalla .veredicto .sub { font-size: 1.2rem; }
+  .pantalla .cinta-titulo { font-size: 1.6rem; }
+  .pantalla .moneda-cinta { --lado: calc(56 * var(--u, 1px)); }
+  .pantalla .mano {
+    min-height: calc(var(--carta-mano) * 1.383 + 30 * var(--u, 1px));
+    padding: calc(10 * var(--u, 1px)) calc(10 * var(--u, 1px)) calc(14 * var(--u, 1px) + env(safe-area-inset-bottom));
+  }
+  .pantalla.acabada .leyenda .pista { display: block; }
 
   /* Con prisa (un toque en la mesa), lo que se estaba animando salta a su final. */
   .deprisa .crono :global(*),
