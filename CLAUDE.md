@@ -27,10 +27,11 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 - **Alegreya Sans** (`--ui`) en toda la interfaz. Solo hay cargados 400, 400 cursiva, 500 y 700: no usar 600.
 
 **Iconos propios** (`src/lib/iconos.ts`, generado por `scripts/iconos-lamina.mjs`):
-- Los nuevos se dibujan **a mano en SVG** en el objeto `A_MANO` del script: cuadro de 48 × 48, contorno de 1,3 en `var(--tinta)`, rellenos solo en terracota, salvia o mostaza. No hace falta usar los tres.
+- Los nuevos se dibujan **a mano en SVG** en el objeto `ICONOS` del script: cuadro de 48 × 48, contorno de 2 en `var(--tinta)`, rellenos solo en terracota, salvia o mostaza. No hace falta usar los tres.
 - **Planos**: no cambian con el fondo; contorno siempre en tinta, nunca `currentColor`. Sin rellenos de papel ni tonos intermedios.
 - Los de una misma familia son idénticos salvo lo que los distingue (Crear sala y Unirse comparten la puerta).
 - Antes de poner uno nuevo, enseñárselo a Carlos en una lámina sobre tapete y sobre papel, en grande y a unos 36 px.
+- Desde el 2026-11-30 la familia es «Sello de Cartulina», de Antigravity (`_local/propuesta-iconos-sello-cartulina.md`): contorno de 2 en vez de 1,3, todos geométricos y sin láminas externas. Incluye `aula`, el de «Crear en pantalla grande».
 
 **Poco texto**: etiquetas, notas y avisos de una línea, que digan qué hace el control y no cómo funciona la regla. Lo que explican las reglas va en `src/lib/textos.ts`, no en pantalla. Al proponer algo nuevo, empezar por la versión con menos texto.
 

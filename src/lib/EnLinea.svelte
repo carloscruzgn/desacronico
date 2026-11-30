@@ -374,7 +374,8 @@
       <div class="opcion">
         <h2>Crear una nueva sala</h2>
         <button class="boton secundario icono-izq" disabled={cargando} onclick={() => entrar(true)}><Icono nombre="sala" lado={34} />Crear</button>
-        <p class="otra-sala"><button class="enlace" disabled={cargando} onclick={() => entrar(true, true)}>Crear en pantalla grande</button></p>
+        <!-- Solo en pantallas grandes (ordenador, tableta, la pantalla del aula): en un móvil no tiene sentido. -->
+        <button class="boton secundario icono-izq solo-grande" disabled={cargando} onclick={() => entrar(true, true)}><Icono nombre="aula" lado={34} />Crear en pantalla grande</button>
       </div>
     {/if}
   </main>
@@ -712,6 +713,14 @@
   .otra-sala {
     margin: 18px 0 0;
     text-align: center;
+  }
+  /* «Crear en pantalla grande»: no sale en los móviles, tampoco en horizontal. */
+  .solo-grande {
+    display: none;
+    margin-top: 12px;
+  }
+  @media (min-width: 700px) and (min-height: 500px) {
+    .boton.solo-grande { display: inline-flex; }
   }
 
   /* El código: cuatro fichas de papel con un solo campo encima. Las letras las pintan las fichas;
