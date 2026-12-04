@@ -57,4 +57,4 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 - Dudas abiertas: contraste de la marca (no se tocó); texto recortado a tres renglones en las cartas pequeñas de la lámina; la narración grabada dice «toca» también en ordenador.
 - Descartado: las tiendas de aplicaciones; la app se instala desde la portada.
 
-Hermano de este proyecto: **DilemaoDebate**, en su propio repositorio (`carloscruzgn/dilemaodebate`) y en `dilemaodebate.desacronico.com`. No comparten código.
+Hermano de este proyecto: **DilemaoDebate**, en su propio repositorio (`carloscruzgn/dilemaodebate`) y en `dilemaodebate.com`. No comparten código.
