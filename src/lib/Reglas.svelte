@@ -439,9 +439,10 @@
   }
   .boton.tinta {
     width: 100%;
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow: 0 2px 0 #000;
+    --b-fondo: var(--tinta);
+    --b-texto: var(--papel);
+    --b-canto: #000;
+    --b-sombra: 0 0 #0000;
   }
   .boton.tinta svg {
     width: 1.1em;

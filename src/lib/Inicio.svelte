@@ -250,17 +250,26 @@
     gap: 12px;
     min-height: 58px;
     padding: 9px 12px 9px 18px;
-    border: 1px solid rgb(235 233 217 / 0.3);
-    border-radius: var(--radio-ficha);
-    background: rgb(235 233 217 / 0.06);
+    border: 0;
+    /* Fichas en relieve, como .boton (app.css): verde del tapete; la principal, de papel. */
+    border-radius: 12px;
+    background: var(--b2-fondo);
+    color: var(--b2-texto);
+    box-shadow:
+      inset 0 0 0 1px var(--b2-borde),
+      0 4px 0 var(--b2-canto);
     text-align: left;
     cursor: pointer;
     transition:
-      background 0.15s,
-      transform 0.12s;
+      box-shadow 0.1s,
+      transform 0.1s;
   }
-  .entrada:hover { background: rgb(235 233 217 / 0.14); }
-  .entrada:active { transform: translateY(2px); }
+  .entrada:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 0 0 1px var(--b2-borde),
+      0 1px 0 var(--b2-canto);
+  }
   .entrada span {
     display: grid;
     gap: 1px;
@@ -294,12 +303,14 @@
     opacity: 0.6;
   }
   .entrada.principal {
-    border-color: var(--papel);
-    background: var(--grano-papel), var(--papel);
-    color: var(--tinta);
+    background: var(--grano-papel), var(--b-fondo);
+    color: var(--b-texto);
     box-shadow:
-      0 2px 0 #b9b6a0,
-      0 8px 18px rgb(0 0 0 / 0.35);
+      0 4px 0 var(--b-canto),
+      var(--b-sombra);
+  }
+  .entrada.principal:active {
+    box-shadow: 0 1px 0 var(--b-canto);
   }
 
   .pareja {

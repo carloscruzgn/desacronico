@@ -45,6 +45,8 @@
     --linea: rgb(235 233 217 / 0.3);
     --suave: var(--gris-claro);
     --activo: var(--papel);
+    --palanca-activa: var(--acento);
+    --bola-activa: var(--tinta);
     --fondo-activo: rgb(235 233 217 / 0.14);
     display: grid;
     gap: 8px;
@@ -53,6 +55,8 @@
     --linea: rgb(29 29 27 / 0.25);
     --suave: #55544c;
     --activo: var(--tinta);
+    --palanca-activa: var(--tinta);
+    --bola-activa: var(--papel);
     --fondo-activo: rgb(29 29 27 / 0.06);
   }
   label {
@@ -62,29 +66,12 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 52px;
-    padding: 8px 12px;
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-ficha, 8px);
+    padding: 8px 2px;
+    border-bottom: 1px solid var(--linea);
     line-height: 1.25;
     cursor: pointer;
   }
-  /* La opción encendida, de papel con letra de tinta (sobre papel, al revés). La palanca va en la tinta. */
-  label:has(input:checked) {
-    --suave: var(--tinta);
-    --activo: var(--tinta);
-    border-color: var(--papel);
-    background: var(--grano-papel), var(--papel);
-    color: var(--tinta);
-    box-shadow: 0 2px 0 #b9b6a0;
-  }
-  .sobrePapel label:has(input:checked) {
-    --suave: var(--papel);
-    --activo: var(--papel);
-    border-color: var(--tinta);
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow: none;
-  }
+  /* Sin cajas: un renglón con filete; si está encendido lo dice la palanca, en mostaza sobre el tapete. */
   label:has(input:focus-visible) {
     outline: 2px solid var(--foco);
     outline-offset: 2px;
@@ -125,14 +112,13 @@
     transition: translate 0.15s var(--curva-deslizar, ease-out), background 0.15s;
   }
   input:checked ~ .palanca {
-    border-color: var(--activo);
-    background: var(--activo);
+    border-color: var(--palanca-activa);
+    background: var(--palanca-activa);
   }
   input:checked ~ .palanca::after {
     translate: 16px 0;
-    background: var(--papel);
+    background: var(--bola-activa);
   }
-  .sobrePapel input:checked ~ .palanca::after { background: var(--tinta); }
 
   /* El volumen de los efectos: a lo ancho, con un altavoz a cada lado. */
   .volumen {

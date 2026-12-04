@@ -323,9 +323,13 @@
   .contador button {
     width: 44px;
     height: 44px;
-    border: 1px solid rgb(235 233 217 / 0.4);
+    border: 0;
     border-radius: 50%;
-    background: transparent;
+    background: var(--b2-fondo);
+    color: var(--b2-texto);
+    box-shadow:
+      inset 0 0 0 1px var(--b2-borde),
+      0 3px 0 var(--b2-canto);
     font-size: 1.4rem;
     cursor: pointer;
   }
@@ -346,7 +350,7 @@
     gap: 2px;
     padding: 10px 12px;
     text-align: left;
-    border: 1px solid rgb(235 233 217 / 0.3);
+    border: 0;
     border-radius: var(--radio-ficha, 8px);
     background: transparent;
     line-height: 1.25;
@@ -362,20 +366,18 @@
   }
   .fallo label {
     position: relative;
-    opacity: 0.75;
+    opacity: 0.6;
     transition:
       background 0.15s,
       color 0.15s;
   }
-  /* La opción elegida, de papel (sin punto de opción: el papel ya dice cuál es). */
+  /* Elegir no es una ficha: la opción elegida, en mostaza; la otra, sin resaltar. */
   .fallo label:has(input:checked) {
     opacity: 1;
-    border-color: var(--papel);
-    background: var(--grano-papel), var(--papel);
+    background: var(--acento);
     color: var(--tinta);
-    box-shadow: 0 2px 0 #b9b6a0;
   }
-  .fallo label:has(input:checked) span { color: #55544c; }
+  .fallo label:has(input:checked) span { color: #3a3a35; }
   /* el botón de opción de verdad no se ve: lo dibuja la etiqueta */
   .fallo input {
     position: absolute;

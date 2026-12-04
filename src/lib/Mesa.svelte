@@ -1559,7 +1559,7 @@
       <ul class="condiciones" aria-label="Condiciones de esta partida">
         {#each condiciones as c (c)}<li>{c}</li>{/each}
       </ul>
-      <div class="acciones">
+      <div class="acciones en-papel">
         <button class="boton" data-foco onclick={cerrarCapa}>Seguir jugando</button>
         <button class="opcion" onclick={onsalir}>
           <b>Salir al menú</b>
@@ -1604,7 +1604,7 @@
           </li>
         {/each}
       </ul>
-      <div class="acciones">
+      <div class="acciones en-papel">
         <button class="boton secundario" data-foco onclick={cerrarCapa}>Cancelar</button>
       </div>
     </div>
@@ -1692,7 +1692,7 @@
           </ul>
         </details>
       {/if}
-      <div class="acciones">
+      <div class="acciones en-papel">
         {#if onotra}
           <button class="boton" onclick={onotra}><Icono nombre="repartir" lado={30} />Otra partida</button>
         {:else}
@@ -2694,12 +2694,24 @@
     min-height: 56px;
     padding: 8px 14px;
     border: 0;
-    border-radius: var(--radio-ficha);
-    background: transparent;
-    box-shadow: var(--borde-fantasma);
+    border-radius: 12px;
+    /* Ficha secundaria sobre papel (fichas en relieve, app.css) */
+    background: var(--b2-fondo);
+    box-shadow:
+      inset 0 0 0 1px var(--b2-borde),
+      0 4px 0 var(--b2-canto);
     color: var(--tinta);
     text-align: left;
     cursor: pointer;
+    transition:
+      box-shadow 0.1s,
+      transform 0.1s;
+  }
+  .opcion:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 0 0 1px var(--b2-borde),
+      0 1px 0 var(--b2-canto);
   }
   .opcion b { font-size: 1.1rem; }
   .opcion small {
@@ -2880,14 +2892,6 @@
     color: #55544c;
   }
 
-  .acciones .boton:not(.secundario) {
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow:
-      0 2px 0 #000,
-      0 6px 14px rgb(0 0 0 / 0.25);
-  }
-  .acciones .secundario { color: var(--tinta); }
 
   /* Escritorio (UI-3, INFO-9): dos columnas. A la izquierda, lo que cuenta la partida: la ronda, los jugadores en
      columna y, justo debajo, la leyenda (la cinta de turno, el veredicto, la carta elegida), a la altura de la

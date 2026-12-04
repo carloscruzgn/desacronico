@@ -36,22 +36,24 @@
     background: var(--grano-papel), var(--papel);
     color: var(--tinta);
     box-shadow:
-      0 2px 0 #b9b6a0,
-      0 4px 10px rgb(0 0 0 / 0.3);
+      0 3px 0 var(--canto-papel),
+      0 6px 10px rgb(0 0 0 / 0.28);
     cursor: pointer;
     transition:
-      filter 0.15s,
-      transform 0.12s;
+      box-shadow 0.1s,
+      transform 0.1s;
   }
-  .icono:hover { filter: brightness(1.06); }
-  .icono:active { transform: scale(0.92); }
+  .icono:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--canto-papel);
+  }
   /* Sobre papel, al revés: de tinta con el trazo de papel. */
   .icono.sobrePapel {
     background: var(--tinta);
     color: var(--papel);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    box-shadow: 0 3px 0 #000;
   }
-  .icono.sobrePapel:hover { filter: brightness(1.25); }
+  .icono.sobrePapel:active { box-shadow: 0 1px 0 #000; }
   svg {
     width: 22px;
     height: 22px;

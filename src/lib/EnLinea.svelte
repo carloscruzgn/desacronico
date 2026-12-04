@@ -443,7 +443,7 @@
           {@render naipe(sala.codigo)}
           <div class="invitar">
             <p class="ayuda">Para acceder, los nuevos jugadores pueden escanear el QR o introducir el código de cuatro letras en <b>Juega en línea</b>.</p>
-            <button class="boton" onclick={compartir}>{copiado ? 'Enlace copiado' : 'Invitar'}</button>
+            <button class="boton secundario" onclick={compartir}>{copiado ? 'Enlace copiado' : 'Invitar'}</button>
             <p class="ayuda menor">{Toca()} el QR para verlo en grande.</p>
           </div>
         </div>
@@ -546,7 +546,7 @@
 
 {#if repartiendo}
   <div class="velo" transition:fade={{ duration: dura(160) }} onclick={(e) => e.target === e.currentTarget && cerrarCapa()} role="presentation">
-    <div class="caja" role="alertdialog" aria-modal="true" aria-labelledby="repartir-titulo" aria-describedby="repartir-texto" use:capa={() => (repartiendo = null)} in:scale={{ duration: dura(220), start: 0.9 }}>
+    <div class="caja en-papel" role="alertdialog" aria-modal="true" aria-labelledby="repartir-titulo" aria-describedby="repartir-texto" use:capa={() => (repartiendo = null)} in:scale={{ duration: dura(220), start: 0.9 }}>
       <h2 id="repartir-titulo">{enLista(ausentes.map((j) => j.nombre))} {ausentes.length > 1 ? 'se han desconectado' : 'se ha desconectado'}</h2>
       <p id="repartir-texto">
         Si repartes contando con {ausentes.length > 1 ? 'quien no está' : enLista(ausentes.map((j) => j.nombre))}, la partida se parará en su turno hasta que vuelva.
@@ -1113,16 +1113,6 @@
     display: grid;
     gap: 10px;
     margin-top: 16px;
-  }
-  .caja .boton {
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow: 0 2px 0 #000;
-  }
-  .caja .boton.secundario {
-    background: transparent;
-    color: var(--tinta);
-    box-shadow: inset 0 0 0 1px var(--gris);
   }
 
   /* La pantalla del aula: todo a la medida de la pantalla (--u, en app.css). La invitación, tan alta como deja la

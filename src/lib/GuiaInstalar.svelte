@@ -36,7 +36,7 @@
       <span>Toca <b>Añadir</b>.</span>
     </li>
   </ol>
-  <div class="acciones">
+  <div class="acciones en-papel">
     <button class="boton" data-foco onclick={cerrarCapa}>Entendido</button>
   </div>
 </div>
@@ -119,14 +119,8 @@
     justify-content: flex-end;
     margin-top: 8px;
   }
-  /* sobre papel, de tinta: como los botones de las ventanas de la partida */
   .acciones .boton {
     min-height: 46px;
     padding: 0 22px;
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow:
-      0 2px 0 #000,
-      0 6px 14px rgb(0 0 0 / 0.25);
   }
 </style>

@@ -33,6 +33,8 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 - Antes de poner uno nuevo, enseñárselo a Carlos en una lámina sobre tapete y sobre papel, en grande y a unos 36 px.
 - Desde el 2026-11-30 la familia es «Sello de Cartulina», de Antigravity (`_local/propuesta-iconos-sello-cartulina.md`): contorno de 2 en vez de 1,3, todos geométricos y sin láminas externas. Incluye `aula`, el de «Crear en pantalla grande».
 
+**Botones: fichas en relieve** (2026-12-04, como en DilemaoDebate, a partir de una captura de los problemas de chess.com): lo que se toca tiene canto debajo y se hunde al pulsar (`.boton` en `src/app.css`, que lee sus colores de `--b-*` y `--b2-*`). Sobre el tapete, el principal es de papel y el secundario, una ficha del verde del tapete; en las ventanas de papel (`.en-papel`), el principal es de tinta y el secundario, de papel claro. Las entradas de la portada, los botones redondos, los contadores y las opciones del menú de la partida, igual. Lo que se elige no es una ficha: la opción elegida va en mostaza y la otra, atenuada (Tras fallo…). Los interruptores son renglones con filete, con la palanca en mostaza si están encendidos.
+
 **Poco texto**: etiquetas, notas y avisos de una línea, que digan qué hace el control y no cómo funciona la regla. Lo que explican las reglas va en `src/lib/textos.ts`, no en pantalla. Al proponer algo nuevo, empezar por la versión con menos texto.
 
 **Avatares**: se llaman «avatar», no «moneda», y no llevan nombre debajo. Línea limpia y colores planos; círculo limpio sin canto ni aro; fondo del color de su serie de cartas, tres personajes por serie. Los nuevos se generan en el ordenador de Carlos (ElevenLabs, y hacen falta las láminas de `_local/`).

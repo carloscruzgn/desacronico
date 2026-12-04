@@ -24,7 +24,7 @@
 />
 
 <div class="velo" transition:fade={{ duration: dura(160) }} onclick={(e) => e.target === e.currentTarget && onno()} role="presentation">
-  <div class="caja" role="alertdialog" aria-modal="true" aria-labelledby="confirmar-titulo" aria-describedby={texto ? 'confirmar-texto' : undefined} use:dialogo in:scale={{ duration: dura(220), start: 0.9 }}>
+  <div class="caja en-papel" role="alertdialog" aria-modal="true" aria-labelledby="confirmar-titulo" aria-describedby={texto ? 'confirmar-texto' : undefined} use:dialogo in:scale={{ duration: dura(220), start: 0.9 }}>
     <h2 id="confirmar-titulo">{titulo}</h2>
     {#if texto}<p id="confirmar-texto">{texto}</p>{/if}
     <div class="acciones">
@@ -71,13 +71,5 @@
   }
   .boton {
     padding-inline: 0.6em;
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow: 0 2px 0 #000;
-  }
-  .boton.secundario {
-    background: transparent;
-    color: var(--tinta);
-    box-shadow: inset 0 0 0 1px var(--gris);
   }
 </style>

@@ -84,7 +84,7 @@
         <p class="creditos">Imágenes: {creditos}</p>
       </footer>
     </div>
-    <div class="acciones">
+    <div class="acciones en-papel">
       <p class="aviso" role="status">{aviso}</p>
       <button class="boton" onclick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar lámina'}</button>
       <button class="boton secundario" data-foco onclick={cerrarCapa}>Cerrar</button>
@@ -257,12 +257,6 @@
     font-style: italic;
     text-align: center;
   }
-  .acciones .boton:not(.secundario) {
-    background: var(--tinta);
-    color: var(--papel);
-    box-shadow: 0 2px 0 #000;
-  }
-  .acciones .secundario { color: var(--tinta); }
 
   @media (prefers-reduced-motion: reduce) {
     .pieza,

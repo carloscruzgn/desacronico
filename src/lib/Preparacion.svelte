@@ -287,24 +287,25 @@
   }
   .moneda:hover .vacio { background: rgb(235 233 217 / 0.1); }
   input::placeholder { color: #a3a297; }
-  /* Quitar y añadir, de papel como «Repartir»: se ven como botones. */
+  /* Quitar y añadir, fichas de papel como «Repartir» (fichas en relieve, app.css). */
   .quitar,
   .anadir {
     min-height: 46px;
     border: 0;
-    border-radius: var(--radio-ficha);
+    border-radius: 12px;
     background: var(--grano-papel), var(--papel);
     color: var(--tinta);
-    box-shadow: 0 2px 0 #b9b6a0;
+    box-shadow: 0 4px 0 var(--canto-papel);
     cursor: pointer;
     transition:
-      filter 0.15s,
-      transform 0.12s;
+      box-shadow 0.1s,
+      transform 0.1s;
   }
-  .quitar:hover,
-  .anadir:hover { filter: brightness(1.06); }
   .quitar:active,
-  .anadir:active { transform: translateY(2px); }
+  .anadir:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--canto-papel);
+  }
   .quitar {
     width: 46px;
     font-size: 1.4rem;
