@@ -30,7 +30,7 @@ export const ORIGINALES: Mazo[] = [
 export const DIGITALES: Mazo[] = [
   { id: 'literatura-universal', titulo: 'Literatura universal', descripcion: 'Obras y autores de todo el mundo', serie: 'comunicacion', seccion: 'Comunicación' },
   { id: 'literatura-castellana', titulo: 'Literatura en castellano', descripcion: 'De la Edad Media a hoy', serie: 'comunicacion', seccion: 'Comunicación' },
-  { id: 'muertes', titulo: 'Muerte de personajes históricos', descripcion: 'Cuándo murieron', serie: 'social', seccion: 'Social' },
+  { id: 'muertes', titulo: 'Muerte de personajes históricos', descripcion: 'De Tutankamón a Mandela', serie: 'social', seccion: 'Social' },
   { id: 'guerras', titulo: 'Guerras', descripcion: 'Comienzos, finales y hechos clave', serie: 'social', seccion: 'Social' },
   { id: 'exploraciones', titulo: 'Exploraciones y viajes', descripcion: 'Expediciones por tierra, mar y aire', serie: 'social', seccion: 'Social' },
   { id: 'deporte', titulo: 'Juegos Olímpicos y deporte', descripcion: 'De Olimpia a hoy', serie: 'social', seccion: 'Social' },
