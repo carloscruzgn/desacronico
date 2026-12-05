@@ -6,6 +6,7 @@
   import { avatarLibre } from '../../compartido/avatares'
   import { MAX_JUGADORES, minimoCartas } from '../../compartido/clasico'
   import { esCodigo, type JugadorSala } from '../../compartido/protocolo'
+  import { cartasElegidas } from '../../compartido/mazos'
   import { avatarGuardado, Conexion, crearSala, esAnfitrion, esPantallaGuardada, existeSala, guardarAvatar, nombreGuardado, olvidarSala, salaGuardada } from './conexion.svelte'
   import { Toca } from './aparato'
   import Avatares from './Avatares.svelte'
@@ -64,7 +65,7 @@
     q.make()
     return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })
   })
-  const mazo = $derived(sala ? cartas.filter((c) => sala.config.ambitos.includes(c.ambito)).length : 0)
+  const mazo = $derived(sala ? cartasElegidas(cartas, sala.config.mazos ?? [], sala.config.edades ?? []).length : 0)
   const minimo = $derived(sala ? minimoCartas(sala.jugadores.length, sala.config.opciones.cartasIniciales) : 0)
   const ausentes = $derived(sala ? sala.jugadores.filter((j) => !j.conectado) : [])
   /** Quién repartirá si el anfitrión se va: el siguiente conectado. */

@@ -9,11 +9,12 @@
   import { cubicOut } from 'svelte/easing'
   import { crossfade, fade, fly, scale } from 'svelte/transition'
   import { enRonda, mismoAnio, vecinas, type Anios, type VistaClasico } from '../../compartido/clasico'
-  import { AMBITOS, eraDe, type Fecha } from '../../compartido/tipos'
+  import { ERAS, NOMBRE_ERA, eraDe, type Fecha } from '../../compartido/tipos'
+  import { cartasElegidas, porMazo, seleccionValida } from '../../compartido/mazos'
   import Ampliada from './Ampliada.svelte'
   import Carta from './Carta.svelte'
   import type { Controlador, Suceso } from './control'
-  import { anioHablado, anioTexto, cuentaPorAmbito, enLista, porId, textoPlano } from './datos'
+  import { anioHablado, anioTexto, cartas as baraja, enLista, porId, textoPlano } from './datos'
   import BotonIcono from './BotonIcono.svelte'
   import BotonSonido from './BotonSonido.svelte'
   import { callar, efecto, leerCarta, sonido, vibrar } from './sonido'
@@ -220,10 +221,11 @@
   const condiciones = $derived.by(() => {
     const o = vista.opciones
     const lista: string[] = []
-    if (o.series?.length) {
-      const total = o.series.reduce((n, a) => n + (cuentaPorAmbito[a] ?? 0), 0)
-      const cuales = o.series.length === Object.keys(AMBITOS).length ? 'todas las series' : enLista(o.series.map((a) => AMBITOS[a]))
-      lista.push(`Mazo: ${cuales} (${total} cartas)`)
+    if (o.mazos?.length || o.series?.length) {
+      const { mazos, edades } = seleccionValida(o.mazos?.length ? o : { mazos: o.series })
+      const total = cartasElegidas(baraja, mazos, edades).length
+      lista.push(`Mazo: ${enLista(mazos.map((m) => porMazo[m]?.titulo ?? m))} (${total} cartas)`)
+      if (edades.length < ERAS.length) lista.push(`Solo ${edades.length === 1 ? 'la Edad' : 'las edades'} ${enLista(edades.map((e) => NOMBRE_ERA[e]))}`)
     }
     lista.push(`${o.cartasIniciales} cartas por jugador`)
     lista.push(o.alFallar === 'recolocar' ? 'Tras fallo, se recoloca' : 'Tras fallo, se descarta')

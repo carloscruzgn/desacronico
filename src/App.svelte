@@ -5,7 +5,8 @@
   import { abrirCapa, alVolver, apuntar, quedarse, volverAtras, type Capa, type Paso } from './lib/capas'
   import { salaGuardada } from './lib/conexion.svelte'
   import { controlLocal, type Controlador } from './lib/control'
-  import { cargarAnios, cartas, guardarPartida, partidaGuardada, seriesDe } from './lib/datos'
+  import { cargarAnios, cartas, guardarPartida, partidaGuardada, seleccionDe } from './lib/datos'
+  import { cartasElegidas } from '../compartido/mazos'
   import EnLinea from './lib/EnLinea.svelte'
   import Inicio from './lib/Inicio.svelte'
   import Mesa from './lib/Mesa.svelte'
@@ -94,8 +95,8 @@
 
   async function empezar(nombres: string[], avatares: string[], ids: string[], config: Config) {
     ultima = { nombres, avatares, ids, config }
-    // Las series van con la partida, para poder decir con qué mazo se juega.
-    const estado = crear(ids, nombres, { ...config.opciones, series: config.ambitos })
+    // Los mazos y las edades van con la partida, para poder decir con qué mazo se juega.
+    const estado = crear(ids, nombres, { ...config.opciones, mazos: config.mazos, edades: config.edades })
     estado.jugadores.forEach((j, i) => (j.avatar = avatares[i]))
     guardarPartida(estado)
     partida = { n: (partida?.n ?? 0) + 1, control: controlLocal(estado, await cargarAnios()) }
@@ -106,14 +107,16 @@
     if (!guardada) return
     const g = guardada
     // Lo necesario para que «Otra partida» reparta con los mismos jugadores y el mismo mazo.
-    const ambitos = seriesDe(g)
-    g.opciones.series = ambitos
+    const { mazos, edades } = seleccionDe(g)
+    g.opciones.mazos = mazos
+    g.opciones.edades = edades
     ultima = {
       nombres: g.jugadores.map((j) => j.nombre),
       avatares: g.jugadores.map((j) => j.avatar ?? ''),
-      ids: cartas.filter((c) => ambitos.includes(c.ambito)).map((c) => c.id),
+      ids: cartasElegidas(cartas, mazos, edades).map((c) => c.id),
       config: {
-        ambitos,
+        mazos,
+        edades,
         opciones: { cartasIniciales: g.opciones.cartasIniciales, alFallar: g.opciones.alFallar, topeCronologia: topeValido(g.opciones.topeCronologia) },
       },
     }

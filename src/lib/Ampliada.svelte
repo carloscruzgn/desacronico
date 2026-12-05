@@ -4,7 +4,8 @@
   // dice o dice en pequeño: el crédito entero de la imagen, la serie, la era y qué significan la «c.» y el guion.
   import { cubicOut } from 'svelte/easing'
   import { fade } from 'svelte/transition'
-  import { AMBITOS, eraDe, type Carta as TCarta, type Era, type Fecha } from '../../compartido/tipos'
+  import { AMBITOS, eraDe, type Ambito, type Carta as TCarta, type Era, type Fecha } from '../../compartido/tipos'
+  import { porMazo } from '../../compartido/mazos'
   import Carta from './Carta.svelte'
   import { anioHablado, anioTexto, enMillones, textoPlano } from './datos'
   import { capa, cerrarCapa } from './capas'
@@ -151,7 +152,11 @@
         <div><dt>Año</dt><dd class="cifras">{anioTexto(fecha)}<span class="sr-only">: {anioHablado(fecha)}</span> · {ERA[eraDe(fecha.anio)]}</dd></div>
       {/if}
       {#each notas as n (n)}<div class="nota"><dd>{n}</dd></div>{/each}
-      <div><dt>Serie</dt><dd>{AMBITOS[carta.ambito]}</dd></div>
+      {#if carta.mazo}
+        <div><dt>Mazo</dt><dd>{porMazo[carta.mazo]?.titulo ?? carta.mazo} (edición digital)</dd></div>
+      {:else}
+        <div><dt>Serie</dt><dd>{AMBITOS[carta.ambito as Ambito]}</dd></div>
+      {/if}
       <div><dt>Imagen</dt><dd>{carta.credito}</dd></div>
     </dl>
     <div class="botones">

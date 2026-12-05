@@ -45,6 +45,12 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 - «Cronología completa»: al cerrar ronda con el tope de cartas en la mesa o más, gana quien tenga menos cartas en la mano; los empatados comparten. Tope ajustable de 15 a 60, 30 por defecto.
 - Efectos de sonido encendidos de entrada y voz apagada (así desde el 2026-11-15, «efectos encendidos de entrada»). Final con sello «Gana», sin confeti.
 
+## Mazos
+
+- Desde el 2026-12-05 se eligen en la hoja «Elegir mazos» (`src/lib/ElegirMazos.svelte`, la opción 1 de las maquetas): las cuatro edades arriba y los mazos en dos bloques, «Originales» y «Edición digital». Los digitales van por secciones: Comunicación, Social, Científico, Arte y **Local** (Extremadura; no «Coria», que confundía). De entrada: Comunicación, Social y Científico, con todas las edades.
+- La lista, las descripciones y las secciones están en `compartido/mazos.ts`. Cine y Alimentos salen como «Próximamente» (`pronto: true`); cuando tengan cartas, se quita eso y se ejecuta `npm run mazos`.
+- Las cartas digitales: `npm run mazos` las lleva de `_local/` a `cartas.json`, `anios.json` y `public/cartas/`. Los créditos se sacan solos de Commons y conviene revisarlos. Llevan «Edición digital» en el pie del reverso y la serie de arte, en naranja (`--arte`).
+
 ## Pendiente
 
 - **Pantalla de aula**: primera versión hecha (2026-11-30). En «Juega en línea», «Crear en pantalla grande» abre una sala desde la pantalla del aula: no juega ni se sienta, reparte y manda mientras está conectada (si se desconecta, reparte el primer jugador conectado hasta que vuelva), y al recargar vuelve a entrar como pantalla. La sala de espera enseña el QR en grande; la mesa se compone como la de escritorio a cualquier tamaño, con `--u` (1 px a 1280 × 720) y la letra escalada en `:root.pantalla` (`src/app.css`). Falta probarla en la pantalla real del aula. No dar por hecho que quien abre la sala juega, ni usar tamaños fijos que no escalen.

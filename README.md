@@ -17,7 +17,8 @@ npm run dev
 - `src/`: la web (Svelte + TypeScript). `src/lib/Carta.svelte` es la carta.
 - `compartido/`: datos y reglas que usan a la vez la web y el servidor. `cartas.json` no lleva años; van aparte en `anios.json`.
 - `worker/`: el servidor de partidas.
-- `public/cartas/`: las 323 ilustraciones, extraídas del PDF de impresión original.
+- `public/cartas/`: las 323 ilustraciones del juego impreso, extraídas del PDF de impresión original, y las de los mazos de la edición digital (`ar-01.webp`…), que salen de `scripts/mazos-digitales.mjs` (`npm run mazos`, solo en el ordenador con `_local/`).
+- `compartido/mazos.ts`: la lista de mazos que se pueden elegir, con su descripción y su sección.
 - `public/avatares/`: las monedas de los jugadores (15 personajes, tres por serie de cartas, con cuatro gestos), de línea y color, generadas con un modelo de imagen y recortadas a 256 px.
 - `public/fuentes/`: la tipografía IM FELL English (SIL Open Font License 1.1).
 

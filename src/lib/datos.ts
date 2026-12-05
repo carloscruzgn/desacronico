@@ -2,15 +2,14 @@ import cartasJson from '../../compartido/cartas.json'
 import { esAvatar } from '../../compartido/avatares'
 import { MANO_MAX, MANO_MIN, MAX_JUGADORES, OPCIONES, topeValido, type Anios, type EstadoClasico } from '../../compartido/clasico'
 import type { Config } from '../../compartido/protocolo'
-import type { Ambito, Carta } from '../../compartido/tipos'
+import type { Carta } from '../../compartido/tipos'
+import { mazoDe, ORIGINALES, seleccionValida, type Seleccion } from '../../compartido/mazos'
 
 export const cartas = cartasJson as Carta[]
 export const porId: Record<string, Carta> = Object.fromEntries(cartas.map((c) => [c.id, c]))
 
-export const cuentaPorAmbito = cartas.reduce(
-  (n, c) => ((n[c.ambito] = (n[c.ambito] ?? 0) + 1), n),
-  {} as Record<Ambito, number>,
-)
+/** Cartas de cada mazo (las series originales cuentan como mazos). */
+export const cuentaPorMazo = cartas.reduce((n, c) => ((n[mazoDe(c)] = (n[mazoDe(c)] ?? 0) + 1), n), {} as Record<string, number>)
 
 /** Los años van en un archivo aparte que solo se descarga para jugar en este dispositivo. */
 let anios: Promise<Anios> | null = null
@@ -109,14 +108,15 @@ export function partidaGuardada(): EstadoClasico | null {
 // Últimos ajustes elegidos, para proponerlos en la partida siguiente.
 const CLAVE_CONFIG = 'desacronico.config'
 export function configGuardada(): Config {
-  const defecto: Config = { ambitos: Object.keys(cuentaPorAmbito) as Ambito[], opciones: { ...OPCIONES } }
+  const defecto: Config = { ...seleccionValida(null), opciones: { ...OPCIONES } }
   try {
     const c = JSON.parse(localStorage.getItem(CLAVE_CONFIG) ?? 'null')
-    const ambitos = Array.isArray(c?.ambitos) ? defecto.ambitos.filter((a) => c.ambitos.includes(a)) : []
-    if (!ambitos.length || !c.opciones || typeof c.opciones !== 'object') return defecto
+    const { mazos, edades } = seleccionValida(c)
+    if (!mazos.length || !edades.length || !c.opciones || typeof c.opciones !== 'object') return defecto
     const n = Number(c.opciones.cartasIniciales)
     return {
-      ambitos,
+      mazos,
+      edades,
       opciones: {
         cartasIniciales: Number.isInteger(n) && n >= MANO_MIN && n <= MANO_MAX ? n : OPCIONES.cartasIniciales,
         alFallar: c.opciones.alFallar === 'recolocar' ? 'recolocar' : 'descartar',
@@ -168,10 +168,12 @@ export function guardarJugadores(j: JugadoresGuardados) {
   }
 }
 
-/** Series con las que se hizo el mazo de una partida (las de antes de guardarlas se deducen de sus cartas). */
-export function seriesDe(e: Pick<EstadoClasico, 'opciones' | 'descartes' | 'cronologia' | 'jugadores'> & { mazo?: string[] }): Ambito[] {
-  if (e.opciones.series?.length) return e.opciones.series
+/** Mazos y edades con los que se hizo el mazo de una partida. Las guardadas antes de tener mazos llevan sus series,
+    y las de antes aún, nada: entonces se deducen de sus cartas. */
+export function seleccionDe(e: Pick<EstadoClasico, 'opciones' | 'descartes' | 'cronologia' | 'jugadores'> & { mazo?: string[] }): Seleccion {
+  if (e.opciones.mazos?.length) return seleccionValida(e.opciones)
+  if (e.opciones.series?.length) return seleccionValida({ mazos: e.opciones.series })
   const ids = [...(e.mazo ?? []), ...e.descartes, ...e.cronologia, ...e.jugadores.flatMap((j) => j.mano)]
-  const hay = new Set(ids.map((id) => porId[id]?.ambito))
-  return (Object.keys(cuentaPorAmbito) as Ambito[]).filter((a) => hay.has(a))
+  const hay = new Set(ids.map((id) => (porId[id] ? mazoDe(porId[id]) : '')))
+  return seleccionValida({ mazos: [...ORIGINALES.map((m) => m.id), ...Object.keys(cuentaPorMazo)].filter((m) => hay.has(m)) })
 }

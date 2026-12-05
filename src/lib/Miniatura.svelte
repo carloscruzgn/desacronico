@@ -38,6 +38,7 @@
   .social { --fondo: var(--social); }
   .cientifico { --fondo: var(--cientifico); }
   .mujer { --fondo: var(--mujer); }
+  .arte { --fondo: var(--arte); }
   .coria { --fondo: var(--coria); }
 
   .ilustracion {

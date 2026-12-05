@@ -1,9 +1,12 @@
 // Mensajes entre el navegador y el servidor de partidas (JSON por WebSocket).
 import type { Anios, Opciones, Resultado, VistaClasico } from './clasico'
-import type { Ambito } from './tipos'
+import type { Ambito, Era } from './tipos'
 
 export interface Config {
-  ambitos: Ambito[]
+  mazos: string[]
+  edades: Era[]
+  /** Las series originales entre los mazos, para los dispositivos con la versión anterior. */
+  ambitos?: Ambito[]
   opciones: Opciones
 }
 

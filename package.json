@@ -11,7 +11,8 @@
     "tipos": "wrangler types",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
-    "miniaturas": "node scripts/miniaturas.mjs"
+    "miniaturas": "node scripts/miniaturas.mjs",
+    "mazos": "node scripts/mazos-digitales.mjs"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.69.1",

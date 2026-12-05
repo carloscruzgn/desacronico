@@ -43,7 +43,7 @@
 
   // Abanico decorativo: cinco cartas al azar, una de cada ámbito
   const abanico = ['comunicacion', 'social', 'cientifico', 'mujer', 'coria'].map(
-    (a) => barajar(cartas.filter((c) => c.ambito === a))[0],
+    (a) => barajar(cartas.filter((c) => !c.mazo && c.ambito === a))[0],
   )
 
   // La portada enseña la regla (ANIM-13): cada 4-5 s se voltea una carta del abanico y enseña su año de verdad;

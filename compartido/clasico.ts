@@ -1,5 +1,5 @@
 // Reglas del modo competitivo tradicional. Código puro: lo usan la partida local y el servidor.
-import type { Ambito } from './tipos'
+import type { Ambito, Era } from './tipos'
 
 /** id de carta → [año, 1 si la fecha es aproximada] */
 export type Anios = Record<string, [number, number]>
@@ -12,6 +12,9 @@ export interface Opciones {
   alFallar: 'descartar' | 'recolocar'
   /** Series con las que se hizo el mazo, para contarlo en la mesa. Falta en las partidas guardadas antes de tenerla. */
   series?: Ambito[]
+  /** Mazos y edades con los que se hizo el mazo (desde que hay mazos digitales; antes, `series`). */
+  mazos?: string[]
+  edades?: Era[]
   /**
    * Cartas con las que la cronología está completa: si al cerrar una ronda tiene esas o más, la partida acaba
    * y gana quien tenga menos cartas en la mano. Falta en las partidas guardadas antes de tenerla, que siguen sin tope.

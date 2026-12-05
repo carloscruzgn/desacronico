@@ -5,7 +5,7 @@
 // Las cartas se dibujan a mano con las medidas de la carta impresa (las mismas de Carta.svelte, en centésimas
 // del ancho), a partir de las miniaturas: nada se descarga de fuera de la web.
 import detallesJson from '../../compartido/detalles.json'
-import { eraDe, type Ambito, type Carta, type Esquina, type Fecha } from '../../compartido/tipos'
+import { eraDe, type Serie, type Carta, type Esquina, type Fecha } from '../../compartido/tipos'
 import { anioTexto, porId, textoPlano } from './datos'
 
 const detalles = detallesJson as unknown as Record<string, [number, number, number] | null>
@@ -25,14 +25,15 @@ const ESCALA = 2
 const MARGEN = 56
 const HUECO = 14
 
-const FONDO: Record<Ambito, string> = {
+const FONDO: Record<Serie, string> = {
   comunicacion: '#ebe9d9',
   social: '#000000',
   cientifico: '#c9d5cb',
   mujer: '#67598f',
   coria: '#0e265c',
+  arte: '#e8711c',
 }
-const OSCURAS = new Set<Ambito>(['social', 'mujer', 'coria'])
+const OSCURAS = new Set<Serie>(['social', 'mujer', 'coria'])
 
 /** Los colores de las eras, de las variables de la web (así siguen a app.css). */
 function colorEra(era: string): string {
@@ -114,7 +115,7 @@ function dibujarCarta(ctx: CanvasRenderingContext2D, c: Carta, f: Fecha | undefi
   redondeado(ctx, x, y, w, h, 4 * u)
   ctx.fill()
   ctx.restore()
-  if (c.ambito === 'comunicacion' || c.ambito === 'cientifico') {
+  if (c.ambito === 'comunicacion' || c.ambito === 'cientifico' || c.ambito === 'arte') {
     ctx.strokeStyle = 'rgb(29 29 27 / 0.18)'
     ctx.lineWidth = 0.5
     redondeado(ctx, x, y, w, h, 4 * u)

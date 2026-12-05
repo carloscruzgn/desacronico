@@ -3,6 +3,7 @@
   import { AVATARES, avatarLibre } from '../../compartido/avatares'
   import { MAX_JUGADORES, minimoCartas } from '../../compartido/clasico'
   import type { Config } from '../../compartido/protocolo'
+  import { cartasElegidas } from '../../compartido/mazos'
   import { cartas, configGuardada, guardarConfig, guardarJugadores, jugadoresGuardados } from './datos'
   import Avatares from './Avatares.svelte'
   import BotonIcono from './BotonIcono.svelte'
@@ -63,11 +64,11 @@
     enfocar(i)
   }
 
-  const ids = $derived(cartas.filter((c) => config.ambitos.includes(c.ambito)).map((c) => c.id))
+  const ids = $derived(cartasElegidas(cartas, config.mazos, config.edades).map((c) => c.id))
   const minimo = $derived(minimoCartas(nombres.length, config.opciones.cartasIniciales))
   const error = $derived(
     ids.length === 0
-      ? 'Elige al menos una serie.'
+      ? 'Elige al menos un mazo.'
       : ids.length < minimo
         ? `Con ${nombres.length} jugadores y ${config.opciones.cartasIniciales} cartas hacen falta al menos ${minimo} cartas en el mazo.`
         : '',

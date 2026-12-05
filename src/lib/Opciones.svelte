@@ -2,15 +2,16 @@
   // Ajustes de la partida: mazo, cartas iniciales y qué pasa al fallar. Sirve para la local y para la sala en línea.
   import { MANO_MAX, MANO_MIN, TOPE_MAX, TOPE_MIN, TOPE_PASO, topeValido } from '../../compartido/clasico'
   import type { Config } from '../../compartido/protocolo'
-  import { AMBITOS, type Ambito } from '../../compartido/tipos'
+  import { ERAS, NOMBRE_ERA } from '../../compartido/tipos'
+  import { cartasElegidas, mazoDe, ORIGINALES, porMazo } from '../../compartido/mazos'
   import { flip } from 'svelte/animate'
   import { cubicOut } from 'svelte/easing'
-  import { crossfade } from 'svelte/transition'
+  import { fade } from 'svelte/transition'
   import { barajar } from '../../compartido/clasico'
   import Carta from './Carta.svelte'
-  import { cartas, cuentaPorAmbito } from './datos'
+  import { cartas, enLista } from './datos'
   import AjustesSonido from './AjustesSonido.svelte'
-  import { toca } from './aparato'
+  import ElegirMazos from './ElegirMazos.svelte'
   import { dura } from './movimiento'
 
   interface Props {
@@ -21,34 +22,26 @@
   }
   let { config, fija = false, oncambio }: Props = $props()
 
-  const ambitos = Object.keys(AMBITOS) as Ambito[]
-  const elegidos = $derived(ambitos.filter((a) => config.ambitos.includes(a)))
-  // La carta que enseña cada serie cuando está en el mazo: una cualquiera de las suyas.
-  const muestra = Object.fromEntries(ambitos.map((a) => [a, barajar(cartas.filter((c) => c.ambito === a))[0]])) as Record<Ambito, (typeof cartas)[number]>
-  // Al elegir una serie, su montón vuela al mazo de la partida; al quitarla, vuelve a su sitio.
-  const [enviar, recibir] = crossfade({
-    duration: () => dura(420),
-    easing: cubicOut,
-    fallback: () => ({ duration: dura(200), css: (t: number) => `opacity: ${t}` }),
-  })
-  const total = $derived(cartas.filter((c) => config.ambitos.includes(c.ambito)).length)
+  // La carta que enseña cada mazo en el montón: una cualquiera de las suyas.
+  const muestras: Record<string, (typeof cartas)[number]> = {}
+  for (const c of barajar([...cartas])) muestras[mazoDe(c)] ??= c
+  /** El montón enseña hasta cinco mazos, uno por carta. */
+  const elegidos = $derived(config.mazos.filter((id) => muestras[id]).slice(0, 5))
+  const total = $derived(cartasElegidas(cartas, config.mazos, config.edades).length)
   const n = $derived(config.opciones.cartasIniciales)
   const tope = $derived(topeValido(config.opciones.topeCronologia))
 
-  /** Aviso cuando se intenta quitar la última serie: el mazo no puede quedarse vacío. */
-  let ultimaSerie = $state(false)
-  let reloj: ReturnType<typeof setTimeout> | undefined
-  function alternar(a: Ambito) {
-    if (config.ambitos.length === 1 && config.ambitos.includes(a)) {
-      ultimaSerie = true
-      clearTimeout(reloj)
-      reloj = setTimeout(() => (ultimaSerie = false), 4000)
-      return
-    }
-    ultimaSerie = false
-    const lista = config.ambitos.includes(a) ? config.ambitos.filter((x) => x !== a) : ambitos.filter((x) => x === a || config.ambitos.includes(x))
-    oncambio({ ...config, ambitos: lista })
-  }
+  /** Lo elegido en una línea: los nombres si son pocos; si no, cuántos de cada bloque. */
+  const resumen = $derived.by(() => {
+    if (config.mazos.length <= 4) return enLista(config.mazos.map((id) => porMazo[id]?.titulo ?? id))
+    const o = config.mazos.filter((id) => ORIGINALES.some((m) => m.id === id)).length
+    const d = config.mazos.length - o
+    return [o && `${o} ${o === 1 ? 'serie original' : 'series originales'}`, d && `${d} ${d === 1 ? 'mazo digital' : 'mazos digitales'}`].filter(Boolean).join(' y ')
+  })
+  const edades = $derived(
+    config.edades.length === ERAS.length ? 'Todas las edades' : `Solo ${config.edades.length === 1 ? 'la Edad' : 'las edades'} ${enLista(config.edades.map((e) => NOMBRE_ERA[e]))}`,
+  )
+  let eligiendo = $state(false)
   const nombreGrupo = `fallo-${Math.random().toString(36).slice(2, 8)}`
   function opciones(o: Partial<Config['opciones']>) {
     oncambio({ ...config, opciones: { ...config.opciones, ...o } })
@@ -56,38 +49,23 @@
 </script>
 
 <section>
-  <h2>Mazo{#if !fija} <small>{toca()} una serie para quitarla o ponerla</small>{/if}</h2>
+  <h2>Mazo</h2>
   <div class="mazos">
-    <div class="monton" class:vacio={!elegidos.length} aria-hidden="true">
-      {#each elegidos as a, i (a)}
-        <div class="hoja" animate:flip={{ duration: dura(350), easing: cubicOut }} in:recibir={{ key: a }} out:enviar={{ key: a }}>
+    <div class="monton" aria-hidden="true">
+      {#each elegidos as id, i (id)}
+        <div class="hoja" animate:flip={{ duration: dura(350), easing: cubicOut }} transition:fade={{ duration: dura(200) }}>
           <div class="giro" style="--i: {i - (elegidos.length - 1) / 2}">
-            <Carta carta={muestra[a]} imagen="mini" soloAnverso />
+            <Carta carta={muestras[id]} imagen="mini" soloAnverso />
           </div>
         </div>
       {/each}
       <span class="total">{total}<small>cartas</small></span>
     </div>
-
-    <div class="series">
-      {#each ambitos as a (a)}
-        {@const dentro = config.ambitos.includes(a)}
-        <button class="serie {a}" class:dentro disabled={fija} aria-pressed={dentro} onclick={() => alternar(a)}>
-          <span class="hueco">
-            {#if !dentro}
-              <span class="taco" in:recibir={{ key: a }} out:enviar={{ key: a }}></span>
-            {:else}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-9.5" /></svg>
-            {/if}
-          </span>
-          <span class="nombre">{AMBITOS[a]}</span>
-          <small>{cuentaPorAmbito[a]}<span class="sr-only"> cartas, {dentro ? 'en el mazo' : 'fuera del mazo'}</span></small>
-        </button>
-      {/each}
-    </div>
-    <p class="aviso-serie" role="status">{ultimaSerie ? 'Tiene que quedar al menos una serie' : ''}</p>
+    <p class="resumen">{resumen}<small>{edades}</small></p>
+    {#if !fija}<button class="boton elegir" onclick={() => (eligiendo = true)}>Elegir mazos</button>{/if}
   </div>
 </section>
+{#if eligiendo}<ElegirMazos {config} {oncambio} oncerrar={() => (eligiendo = false)} />{/if}
 
 <section>
   <h2>Ajustes</h2>
@@ -154,8 +132,8 @@
     margin-left: 0.3em;
   }
 
-  /* Elegir mazo: arriba, el mazo de la partida con una carta de cada serie elegida; abajo, las cinco
-     series en su sitio. Tocar una serie la mete en el mazo o la saca. */
+  /* El mazo de la partida: una carta de cada mazo elegido, el total, lo elegido en una línea y el botón que abre
+     «Elegir mazos». */
   .mazos {
     display: grid;
     gap: 6px;
@@ -172,9 +150,6 @@
     background: rgb(0 0 0 / 0.2);
     /* el abanico de la portada se cierra aquí y esto se pliega en el mazo de la mesa (App) */
     view-transition-name: baraja;
-  }
-  .monton.vacio {
-    box-shadow: inset 0 0 0 1px rgb(240 163 163 / 0.5);
   }
   .hoja {
     margin: 0 calc(var(--ancho) * -0.24);
@@ -211,86 +186,18 @@
     font-size: 0.85rem;
   }
 
-  /* Con el texto al 200 % las series pasan a dos o tres filas en vez de apretarse. */
-  .series {
+  .resumen {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(max(3.5rem, 17%), 1fr));
-    gap: 4px;
+    gap: 2px;
+    margin: 6px 0 2px;
+    font-size: 1.08rem;
+    line-height: 1.3;
   }
-  .serie {
-    --lomo: var(--gris);
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: 3px;
-    min-height: 44px;
-    padding: 4px 0 2px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    cursor: pointer;
-  }
-  .serie.comunicacion { --lomo: var(--comunicacion); }
-  .serie.social { --lomo: var(--social); }
-  .serie.cientifico { --lomo: var(--cientifico); }
-  .serie.mujer { --lomo: var(--mujer); }
-  .serie.coria { --lomo: var(--coria); }
-  /* El sitio de la serie: vacío y con su color cuando está en el mazo; con el montón apagado cuando no. */
-  .hueco {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    aspect-ratio: 554 / 766;
-    border-radius: 4px;
-    border: 1.5px dashed rgb(235 233 217 / 0.35);
-  }
-  /* La serie elegida lleva el mismo realce que el campo con el foco: un anillo mostaza separado del hueco. */
-  .dentro .hueco {
-    border: 0;
-    background: var(--lomo);
-    outline: 2px solid var(--acento);
-    outline-offset: 2px;
-  }
-  .hueco svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: var(--papel);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);
-  }
-  .taco {
-    position: absolute;
-    inset: 2px;
-    border-radius: 3px;
-    background: var(--lomo);
-    box-shadow:
-      0 0 0 1.5px rgb(235 233 217 / 0.55),
-      2px 2px 0 rgb(235 233 217 / 0.35),
-      4px 4px 0 rgb(235 233 217 / 0.2);
-    filter: saturate(0.6) brightness(0.85);
-  }
-  /* El nombre ocupa siempre dos renglones: las cifras de debajo quedan alineadas aunque alguno parta. */
-  .nombre {
-    min-height: 2.2em;
-    display: grid;
-    align-content: center;
-    font-size: 0.82rem;
-    line-height: 1.1;
-    text-align: center;
-    text-wrap: balance;
-  }
-  .serie small {
+  .resumen small {
     margin: 0;
-    font-size: 0.82rem;
+    font-style: normal;
   }
-  .serie:not(.dentro) .nombre,
-  .serie:not(.dentro) small {
-    opacity: 0.6;
-  }
+  .elegir { justify-self: start; }
 
   .fila {
     display: flex;
@@ -393,12 +300,5 @@
   .fallo:disabled label { cursor: default; }
 
   button:disabled { cursor: default; }
-  .aviso-serie {
-    min-height: 1.3em;
-    margin: 2px 0 0;
-    color: #f0a3a3;
-    font-size: 0.95rem;
-    text-align: center;
-  }
   .contador button:disabled { opacity: 0.35; }
 </style>

@@ -83,7 +83,7 @@
         <img class="cc" src="/img/cc-by-sa.png" alt="CC BY-SA" draggable="false" />
         <div class="creditos">
           Carlos Cruz González | Rodrigo Muñoz Martínez<br />
-          Imagen: {carta.credito}
+          Imagen: {carta.credito}{#if carta.mazo}<br />Edición digital{/if}
         </div>
       </div>
     </div>
@@ -108,6 +108,7 @@
   .carta.cientifico { --fondo: var(--cientifico); }
   .carta.mujer { --fondo: var(--mujer); }
   .carta.coria { --fondo: var(--coria); }
+  .carta.arte { --fondo: var(--arte); }
   .carta.oscura { --letra: #fff; }
 
   .giro {

@@ -18,7 +18,8 @@ import {
   type Resultado,
 } from '../compartido/clasico'
 import type { Config, DelCliente, DelServidor, Sala } from '../compartido/protocolo'
-import { AMBITOS, type Ambito, type Carta } from '../compartido/tipos'
+import type { Carta } from '../compartido/tipos'
+import { ambitosDe, cartasElegidas, seleccionValida } from '../compartido/mazos'
 
 const anios = aniosJson as unknown as Anios
 const cartas = cartasJson as Carta[]
@@ -64,6 +65,8 @@ export class Partida extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     ctx.blockConcurrencyWhile(async () => {
       this.g = (await ctx.storage.get<Guardado>('g')) ?? null
+      // Salas guardadas antes de los mazos digitales: sus series pasan a ser mazos.
+      if (this.g && !Array.isArray(this.g.config.mazos)) this.g.config = { ...this.g.config, ...seleccionValida(this.g.config), ambitos: ambitosDe(seleccionValida(this.g.config).mazos) }
     })
   }
 
@@ -86,7 +89,7 @@ export class Partida extends DurableObject<Env> {
         partida: 0,
         fase: 'sala',
         asientos: [],
-        config: { ambitos: Object.keys(AMBITOS) as Ambito[], opciones: { ...OPCIONES } },
+        config: configInicial(),
         estado: null,
       }
       await this.guardar()
@@ -155,11 +158,11 @@ export class Partida extends DurableObject<Env> {
 
         case 'empezar': {
           if (!anfitrion || g.fase !== 'sala') break
-          const ids = cartas.filter((c) => g.config.ambitos.includes(c.ambito)).map((c) => c.id)
+          const ids = cartasElegidas(cartas, g.config.mazos, g.config.edades).map((c) => c.id)
           g.estado = crear(
             ids,
             g.asientos.map((a) => a.nombre),
-            { ...g.config.opciones, series: g.config.ambitos },
+            { ...g.config.opciones, mazos: g.config.mazos, edades: g.config.edades },
             Math.random,
             this.quienEmpieza(),
           )
@@ -330,13 +333,21 @@ export class Partida extends DurableObject<Env> {
   }
 }
 
+function configInicial(): Config {
+  const { mazos, edades } = seleccionValida(null)
+  return { mazos, edades, ambitos: ambitosDe(mazos), opciones: { ...OPCIONES } }
+}
+
 function validar(c: Config): Config {
-  const ambitos = Array.isArray(c?.ambitos) ? (Object.keys(AMBITOS) as Ambito[]).filter((a) => c.ambitos.includes(a)) : []
+  const { mazos, edades } = seleccionValida(c)
   const n = Number(c?.opciones?.cartasIniciales)
-  if (!ambitos.length) throw new Error('Elige al menos una serie')
+  if (!mazos.length) throw new Error('Elige al menos un mazo')
+  if (!edades.length) throw new Error('Elige al menos una edad')
   if (!Number.isInteger(n) || n < MANO_MIN || n > MANO_MAX) throw new Error('Número de cartas no válido')
   return {
-    ambitos,
+    mazos,
+    edades,
+    ambitos: ambitosDe(mazos),
     opciones: {
       cartasIniciales: n,
       alFallar: c.opciones.alFallar === 'recolocar' ? 'recolocar' : 'descartar',
