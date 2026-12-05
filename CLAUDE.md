@@ -57,7 +57,7 @@ Este archivo resume, a 2026-11-16, las normas y decisiones que hasta ahora solo 
 - Auditoría de Antigravity (`_local/auditoria_webs.md`): aplicada en lo de desacrónico el 2026-11-30. Se dejaron a propósito: ocultar las manos de los rivales (el anverso es público y la pantalla enseña la mano de quien juega), sacar el identificador del dispositivo de la dirección del WebSocket, la CSP (pide quitar el script de `www` de `index.html` y una regla de redirección en Cloudflare), el troceo de `Mesa.svelte`, la carga diferida de pantallas, los límites de peticiones (se configuran en el panel de Cloudflare) y las pruebas del Worker.
 - Revisión desde el iPhone: quedan el resto de la sala de espera, el final, el reglamento y el tutorial.
 - Propuesto y sin respuesta de Carlos: funcionamiento sin conexión con service worker; el botón «Entrar en la sala XXXX» con el icono a la izquierda, como «Unirse».
-- Aplazados a propósito: modos de eras y cooperativo. Móvil apaisado: desde el 2026-12-06, durante la partida, un aviso «Gira el móvil para jugar» (`.girar` en `src/App.svelte`); no hay mesa apaisada.
+- Aplazados a propósito: modos de eras y cooperativo. Móvil apaisado: desde el 2026-12-06, durante la partida, un aviso «Gira el móvil para jugar» con el icono `girar` animado, que se pone de pie (`.girar` en `src/App.svelte`); no hay mesa apaisada.
 - Sin decidir: si en una partida de dos uno abandona, el otro sigue solo.
 - Antes de hacer público el repositorio: el crédito de la carta 250 (Franklin).
 - Dudas abiertas: contraste de la marca (no se tocó); texto recortado a tres renglones en las cartas pequeñas de la lámina; la narración grabada dice «toca» también en ordenador.

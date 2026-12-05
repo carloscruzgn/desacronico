@@ -8,6 +8,7 @@
   import { cargarAnios, cartas, guardarPartida, partidaGuardada, seleccionDe } from './lib/datos'
   import { cartasElegidas } from '../compartido/mazos'
   import EnLinea from './lib/EnLinea.svelte'
+  import Icono from './lib/Icono.svelte'
   import Inicio from './lib/Inicio.svelte'
   import Mesa from './lib/Mesa.svelte'
   import { reducido } from './lib/movimiento'
@@ -175,7 +176,7 @@
 {/if}
 
 <!-- En un móvil apaisado la mesa no cabe: mientras dura la partida, un aviso la tapa hasta que se gira. -->
-<div class="girar"><p>Gira el móvil para jugar</p></div>
+<div class="girar"><div><Icono nombre="girar" lado={72} /><p>Gira el móvil para jugar</p></div></div>
 
 <style>
   /* Una sola baraja que viaja entre pantallas (ANIM-12): la marca de la portada pasa a la barra de la mesa,
@@ -212,6 +213,35 @@
       color: var(--papel);
       font: 500 1.25rem/1.3 var(--ui);
       text-align: center;
+    }
+  }
+  .girar > div {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+  .girar p {
+    margin: 0;
+  }
+  /* El móvil sale tumbado, se pone de pie con un cuarto de vuelta y espera; con movimiento reducido, quieto y de pie. */
+  .girar :global(.movil) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ponerse-de-pie 3s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  @keyframes ponerse-de-pie {
+    0%,
+    22% {
+      transform: rotate(-90deg);
+    }
+    55%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .girar :global(.movil) {
+      animation: none;
     }
   }
 </style>

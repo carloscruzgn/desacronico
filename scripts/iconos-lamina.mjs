@@ -70,6 +70,12 @@ const ICONOS = {
     `<rect x="20.5" y="19" width="7" height="12" rx="1.5" fill="${A}" ${CONTORNO}/>` +
     `<rect x="29" y="15" width="7" height="12" rx="1.5" fill="${P}" ${CONTORNO}/>` +
     `<path d="M12 35h24" fill="none" ${CONTORNO}/>`,
+  // «Gira el móvil para jugar»: el móvil de pie y la flecha del giro. En el aviso, .movil se anima: sale tumbado y se
+  // pone de pie (src/App.svelte).
+  girar:
+    `<path d="M3.01 25.7A23 23 0 0 1 14.5 6.58L13 3.98l9.29 2.36-3.79 7.17-1.5-2.6A18 18 0 0 0 8.01 25.87z" fill="${A}" ${CONTORNO}/>` +
+    `<g class="movil"><rect x="17" y="12" width="18" height="29" rx="4" fill="${S}" ${CONTORNO}/>` +
+    `<path d="M22 36h8" fill="none" ${CONTORNO}/></g>`,
 }
 
 console.log(`// Generado por scripts/iconos-lamina.mjs: no se edita a mano.
