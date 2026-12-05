@@ -174,6 +174,9 @@
   <Tutorial oncerrar={() => capaTutorial?.cerrar()} onjugar={() => (capaTutorial?.cerrar(), ir('preparacion'))} onnarrar={narrarTutorial} />
 {/if}
 
+<!-- En un móvil apaisado la mesa no cabe: mientras dura la partida, un aviso la tapa hasta que se gira. -->
+<div class="girar"><p>Gira el móvil para jugar</p></div>
+
 <style>
   /* Una sola baraja que viaja entre pantallas (ANIM-12): la marca de la portada pasa a la barra de la mesa,
      el abanico de la portada se cierra en el montón de Opciones y este se pliega en el mazo de la mesa.
@@ -192,5 +195,23 @@
   :global(::view-transition-old(root)),
   :global(::view-transition-new(root)) {
     animation-duration: 0.28s;
+  }
+
+  .girar {
+    display: none;
+  }
+  @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    :global(:root:has(.mesa)) .girar {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--fondo-mesa);
+      color: var(--papel);
+      font: 500 1.25rem/1.3 var(--ui);
+      text-align: center;
+    }
   }
 </style>

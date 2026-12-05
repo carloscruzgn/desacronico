@@ -31,7 +31,7 @@ const FONDO: Record<Serie, string> = {
   cientifico: '#c9d5cb',
   mujer: '#67598f',
   coria: '#0e265c',
-  arte: '#e8711c',
+  arte: '#e3a47e',
 }
 const OSCURAS = new Set<Serie>(['social', 'mujer', 'coria'])
 
